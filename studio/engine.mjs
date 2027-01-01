@@ -10,6 +10,7 @@ export const DEFAULTS = Object.freeze({
 	metalness: 0.5,
 	roughness: 0.32,
 	light: 1,
+	lightPreset: 0,
 	azimuth: 25,
 	elevation: 14,
 	zoom: 1.1,
@@ -17,6 +18,17 @@ export const DEFAULTS = Object.freeze({
 	scroll: false,
 	spin: false,
 });
+
+// Indices are saved in settings.json. Keep the original lighting at index 0.
+const lightPresets = [
+	{ environment: 0.88, key: 1.9, rim: 2.5 },
+	{ environment: 1.35, key: 0.6, rim: 0.75 },
+	{ environment: 0.48, key: 1.2, rim: 6 },
+];
+
+export function isLightPreset(value) {
+	return Number.isInteger(value) && value >= 0 && value < lightPresets.length;
+}
 
 const limits = {
 	light: [0, 3],
@@ -258,6 +270,7 @@ export function createViewer(
 	scene.environment = studio.texture;
 
 	const settings = { ...DEFAULTS };
+	const coarse = matchMedia("(pointer: coarse)");
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	const events = new AbortController();
 	const { signal } = events;
@@ -272,13 +285,14 @@ export function createViewer(
 		sample = 0,
 		frames = 0;
 
-	function draw() {
+	function draw(moving = false) {
 		const w = canvas.clientWidth,
 			h = canvas.clientHeight;
 		if (!w || !h || !active || lost || gl.isContextLost()) return;
+		// Reduce overdraw on dense touchscreens. Always render the final frame at full detail.
 		const dpr = Math.min(
 			devicePixelRatio,
-			2,
+			moving && coarse.matches ? 1.5 : 2,
 			Math.sqrt(2000000 / (w * h)),
 			renderer.capabilities.maxTextureSize / Math.max(w, h),
 		);
@@ -287,9 +301,10 @@ export function createViewer(
 		if (canvas.width !== width || canvas.height !== height)
 			renderer.setSize(width, height, false);
 		scene.background.set(settings.background);
-		scene.environmentIntensity = settings.light * 0.88;
-		key.intensity = settings.light * 1.9;
-		rim.intensity = settings.light * 2.5;
+		const preset = lightPresets[settings.lightPreset];
+		scene.environmentIntensity = settings.light * preset.environment;
+		key.intensity = settings.light * preset.key;
+		rim.intensity = settings.light * preset.rim;
 
 		const { x, y, z } = active.half;
 		shadow.position.y = -y - 0.004;
@@ -346,8 +361,9 @@ export function createViewer(
 			scroll = T.MathUtils.damp(scroll, target, 12, dt);
 		} else scroll = 0;
 		if (Math.abs(target - scroll) < 0.05) scroll = target;
+		const moving = spinning || scroll !== target;
 		try {
-			draw();
+			draw(moving || drag?.horizontal);
 		} catch (error) {
 			if (onError) onError(error);
 			else throw error;
@@ -359,7 +375,7 @@ export function createViewer(
 			frames = 0;
 			sample = now;
 		}
-		if (spinning || scroll !== target) schedule();
+		if (moving) schedule();
 	}
 
 	function set(patch) {
@@ -375,7 +391,9 @@ export function createViewer(
 				continue;
 			}
 			if (!Object.hasOwn(DEFAULTS, key)) continue;
-			if (Object.hasOwn(limits, key)) {
+			if (key === "lightPreset") {
+				if (isLightPreset(value)) settings.lightPreset = value;
+			} else if (Object.hasOwn(limits, key)) {
 				if (Number.isFinite(value))
 					settings[key] = clamp(value, ...limits[key]);
 			} else if (typeof DEFAULTS[key] === "boolean") {
@@ -423,7 +441,9 @@ export function createViewer(
 	);
 	canvas.addEventListener(
 		"lostpointercapture",
-		() => {
+		(event) => {
+			if (!drag || event.pointerId !== drag.id) return;
+			if (drag.horizontal) schedule();
 			drag = null;
 		},
 		{ signal },

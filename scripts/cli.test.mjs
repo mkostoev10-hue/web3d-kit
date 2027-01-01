@@ -15,9 +15,11 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { sources } from "../packages/create-web3d-kit/template.mjs";
+import { templates } from "../studio/catalog.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const cli = join(root, "packages/create-web3d-kit/cli.mjs");
+const creator = join(root, "packages/create-web3d-kit");
+const cli = join(creator, "cli.mjs");
 function setup(t) {
 	const dir = mkdtempSync(join(tmpdir(), "web3d-cli-"));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -42,12 +44,29 @@ test("offline creator writes a standalone project with its original model bytes"
 	const lock = JSON.parse(read("package-lock.json"));
 	assert.equal(pkg.name, "test-site");
 	assert.equal(lock.name, pkg.name);
+	assert.equal(lock.version, pkg.version);
 	assert.equal(lock.packages[""].name, pkg.name);
 	assert.equal(lock.packages[""].version, pkg.version);
 	assert.equal(pkg.private, true);
 	assert.deepEqual(pkg.dependencies, lock.packages[""].dependencies);
+	assert.deepEqual(pkg.devDependencies, lock.packages[""].devDependencies);
 	assert.equal(pkg.scripts.create, undefined);
+	assert.equal(pkg.scripts.templates, undefined);
 	assert.doesNotMatch(pkg.scripts.test, /cli\.test/);
+	assert.equal(
+		pkg.scripts.test,
+		JSON.parse(readFileSync(join(root, "package.json"))).scripts.test,
+	);
+	assert.equal(pkg.license, "MIT");
+	assert.deepEqual(read("LICENSE"), readFileSync(join(creator, "LICENSE")));
+	assert.deepEqual(
+		read("THIRD_PARTY.md"),
+		readFileSync(join(root, "THIRD_PARTY.md")),
+	);
+	for (const { id } of templates) {
+		assert.ok(read(`models/templates/${id}.glb`).length);
+		assert.ok(read(`models/templates/${id}.webp`).length);
+	}
 	assert.equal(new Set(sources).size, sources.length);
 	for (const path of sources) {
 		if (path === "package.json" || path === "package-lock.json") continue;
@@ -91,10 +110,7 @@ test("packaged CLI uses the bundled files and ignores extra snapshot paths", (t)
 		"STARTER.md",
 		"package.json",
 	]) {
-		copyFileSync(
-			join(root, "packages/create-web3d-kit", name),
-			join(packed, name),
-		);
+		copyFileSync(join(creator, name), join(packed, name));
 	}
 	const snapshot = { "../outside": "MQ==", ".env": "Mg==" };
 	for (const name of sources) {
@@ -118,7 +134,10 @@ test("packaged CLI uses the bundled files and ignores extra snapshot paths", (t)
 test("help, version and invalid inputs create nothing", (t) => {
 	const { dir, run } = setup(t);
 	assert.match(run("--help").stdout, /Usage:/);
-	assert.match(run("--version").stdout, /^\d+\.\d+\.\d+/);
+	const pkg = JSON.parse(readFileSync(join(creator, "package.json")));
+	assert.equal(pkg.bin[pkg.name], "cli.mjs");
+	assert.equal(pkg.license, "MIT");
+	assert.equal(run("--version").stdout.trim(), pkg.version);
 	for (const args of [
 		["--force"],
 		["test", "extra"],

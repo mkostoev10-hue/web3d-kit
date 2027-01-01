@@ -9,6 +9,8 @@ import {
 import { car } from "./design-a/car.mjs";
 
 import { house } from "./design-a/house.mjs";
+import { speaker } from "./design-a/speaker.mjs";
+import { turntable } from "./design-a/turntable.mjs";
 import { watch } from "./design-a/watch.mjs";
 
 // GLTFExporter needs an asynchronous Blob reader in Node.
@@ -64,7 +66,13 @@ function batch(group) {
 
 const target = new URL("../models/templates/", import.meta.url);
 mkdirSync(target, { recursive: true });
-for (const [id, make] of Object.entries({ watch, car, house })) {
+for (const [id, make] of Object.entries({
+	watch,
+	car,
+	house,
+	turntable,
+	speaker,
+})) {
 	const scene = new Scene();
 	make(scene);
 	for (const group of scene.children) batch(group);

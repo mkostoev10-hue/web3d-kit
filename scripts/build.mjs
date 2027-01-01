@@ -9,7 +9,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { templates } from "../studio/catalog.mjs";
 
-import { pageHTML, siteRoot } from "./pages.mjs";
+import { pageHTML, pagePaths, siteRoot } from "./pages.mjs";
 
 const url = siteRoot(process.env.SITE_URL);
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -46,6 +46,7 @@ for (const file of [
 	"studio/player/README.md",
 	"gallery/gallery.css",
 	"gallery/gallery.mjs",
+	"learn/guide.css",
 ])
 	copy(file);
 for (const file of ["three.core.js", "three.module.js"])
@@ -65,9 +66,10 @@ for (const { id } of templates) {
 	copy(`models/templates/${id}.glb`);
 	copy(`models/templates/${id}.webp`);
 }
-for (const path of ["", "example/", "studio/", "gallery/"]) {
+for (const path of pagePaths) {
 	const file = `${path}index.html`;
 	const html = readFileSync(resolve(root, file), "utf8");
+	mkdirSync(dirname(resolve(site, file)), { recursive: true });
 	writeFileSync(resolve(site, file), pageHTML(html, url, path));
 }
 writeFileSync(resolve(site, ".nojekyll"), "");

@@ -11,6 +11,8 @@
 
 [Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [30-second video](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.3.0)
 
+**1.4 preview.** [Run this branch locally](#run-locally) to open the [guide](http://127.0.0.1:4173/web3d-starter/learn/), separate the turntable assembly and compare speaker finishes. Studio adds three lighting setups, Matte and Chrome. The public demo still shows the previous release.
+
 ## Export your first site
 
 1. Open the [mechanical watch](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=watch) and choose **Edit in Studio**. To try your own model, choose **Import GLB** in Studio.
@@ -19,7 +21,7 @@
 
 The ZIP includes your model, settings and viewer. Check the model and its metadata before sharing.
 
-## Six interactive examples
+## Eight interactive examples
 
 Pick a scene from the [gallery](https://mkostoev10-hue.github.io/web3d-kit/gallery/). Use **Edit in Studio** to open the original preset, then adjust it before exporting.
 
@@ -34,9 +36,18 @@ Pick a scene from the [gallery](https://mkostoev10-hue.github.io/web3d-kit/galle
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=phone"><img src="models/templates/phone.webp" width="32%" alt="Inspect the cameras on the Axis phone"></a>
 </p>
 
+These two new 1.4 scenes open in the local gallery after starting the project.
+
+<p>
+  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=turntable"><img src="models/templates/turntable.webp" width="48%" alt="Separate the Tempo turntable in the local gallery"></a>
+  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=speaker"><img src="models/templates/speaker.webp" width="48%" alt="Change the Cove speaker finish in the local gallery"></a>
+</p>
+
 [Gallery guide](docs/gallery.md) · [Studio guide](docs/studio.md) · [Desktop preview](docs/media/studio.webp) · [Phone preview](docs/media/studio-mobile.webp)
 
 ## Run locally
+
+For the 1.4 preview, choose **Code → Download ZIP** on this branch and extract the archive. The clone command below fetches the default branch.
 
 Install [Node.js](https://nodejs.org/) 22 or newer with npm. If you already have the source, open the project folder and start at `npm ci`.
 
@@ -49,7 +60,7 @@ npm run dev
 
 Open [Kino 35](http://127.0.0.1:4173/web3d-starter/), [Studio](http://127.0.0.1:4173/web3d-starter/studio/) or the [minimal viewer](http://127.0.0.1:4173/web3d-starter/example/index.html). The server listens on loopback. After edits, run `npm run build` in a second terminal and refresh the page. There is no watch step.
 
-## Developer tools in 1.3
+## Developer tools
 
 Create a separate project in a new directory from this checkout, even without a network connection. Install its dependencies with `npm ci` when you are ready to run it.
 
@@ -61,6 +72,7 @@ npm run glb -- optimize models/kino.glb models/kino-small.glb
 
 The [local CLI](packages/create-web3d-kit/README.md) also runs from the packaged archive. It is unpublished on npm. [Optimization](docs/optimization.md) writes a new GLB, never overwrites an existing file and leaves the active scene unchanged. Check your result in Studio.
 
+- [Vue 3 and Vite guide](integrations/vue/README.md) for serving a viewer at the site root or under a subpath.
 - [Blender exporter](integrations/blender/README.md) for selected static meshes at the current frame.
 - [Typed React component](integrations/react/README.md) for embedding the player in an iframe.
 - [Next.js example](integrations/next/README.md) with a sample camera and a folder for your own Studio export.

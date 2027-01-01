@@ -6,10 +6,12 @@ const models = {
 	house: 'button[data-angle="90"]',
 	sneaker: 'button[data-material="matte"]',
 	headphones: "#spin",
+	turntable: "#explode",
+	speaker: 'button[data-material="chrome"]',
 	phone: "#scroll",
 };
 
-test("all six products load under the project path and open in Studio", async ({
+test("all eight products load under the project path and open in Studio", async ({
 	page,
 	baseURL,
 }) => {
@@ -31,6 +33,9 @@ test("all six products load under the project path and open in Studio", async ({
 		if (r.url().endsWith(".glb")) modelsLoaded.add(r.url());
 	});
 	await page.goto("gallery/");
+	await expect(page.locator("#templates a")).toHaveCount(
+		Object.keys(models).length,
+	);
 	const titles = new Set();
 	const edit = page.locator("#edit");
 	for (const [id, selector] of Object.entries(models)) {
@@ -43,6 +48,13 @@ test("all six products load under the project path and open in Studio", async ({
 		});
 		await expect(page.locator("canvas")).toBeVisible();
 		await expect(page.locator("#reset")).toBeEnabled();
+		await expect(page.locator("#download")).toHaveAttribute(
+			"href",
+			`../models/templates/${id}.glb`,
+		);
+		await expect
+			.poll(() => link.locator("img").evaluate((img) => img.naturalWidth))
+			.toBeGreaterThan(0);
 		await expect(page.locator("h1")).toHaveText(/\S/);
 		titles.add(await page.locator("h1").innerText());
 		expect(modelsLoaded.has(`${baseURL}models/templates/${id}.glb`)).toBe(true);
@@ -52,7 +64,7 @@ test("all six products load under the project path and open in Studio", async ({
 			),
 		).toBe(true);
 		const control = page.locator(selector);
-		if (id === "watch") {
+		if (id === "watch" || id === "turntable") {
 			const before = await page.locator("canvas").screenshot();
 			await control.press("End");
 			await expect(control).toHaveValue("100");

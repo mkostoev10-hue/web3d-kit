@@ -34,9 +34,23 @@ export const sources = [
 	"gallery/gallery.css",
 	"gallery/gallery.mjs",
 	"gallery/index.html",
-	...["watch", "car", "house", "sneaker", "headphones", "phone"].flatMap(
-		(id) => [`models/templates/${id}.glb`, `models/templates/${id}.webp`],
-	),
+	"learn/index.html",
+	"learn/export/index.html",
+	"learn/integrations/index.html",
+	"learn/guide.css",
+	...[
+		"watch",
+		"car",
+		"house",
+		"sneaker",
+		"headphones",
+		"phone",
+		"turntable",
+		"speaker",
+	].flatMap((id) => [
+		`models/templates/${id}.glb`,
+		`models/templates/${id}.webp`,
+	]),
 	"scripts/build.mjs",
 	"scripts/model.mjs",
 	"scripts/pages.mjs",
@@ -52,4 +66,5 @@ export const sources = [
 	"web3d.spec.cjs",
 	"studio.spec.cjs",
 	"gallery.spec.cjs",
+	"learn.spec.cjs",
 ];

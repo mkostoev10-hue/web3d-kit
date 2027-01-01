@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 · Unreleased
+
+- Studio adds three lighting setups, Matte and Chrome finish controls, and export of lighting and material choices. Older settings retain the default lighting.
+- Two original [gallery scenes](docs/gallery.md) let you separate the parts of the Tempo turntable and change the Cove speaker cabinet.
+- The gallery, editor and exported viewer reduce rendering resolution during motion on high-density touchscreens and restore detail at rest.
+- The new local [documentation site](learn/index.html) covers Studio, hosting, Blender and framework examples. Thanks to [@lowlevelbtw](https://github.com/lowlevelbtw) for the [Vue 3 and Vite guide](integrations/vue/README.md).
+- The offline [project generator](packages/create-web3d-kit/README.md) includes the documentation and all eight scenes. Packaging checks the starter versions and license before creating the archive.
+- Fixed local imports inheriting the previous scene’s camera and material settings and a second touch interrupting an orbit.
+- Added the Mapbox ISC notice for Earcut bundled in Three.js.
+
 ## [1.3.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.3.0) · 2027-01-01
 
 - Create projects offline from the [CLI](packages/create-web3d-kit/README.md). Inspect GLB budgets and [compact models](docs/optimization.md) without overwriting the source.

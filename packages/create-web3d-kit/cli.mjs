@@ -55,17 +55,8 @@ function create(folder) {
 	const lock = JSON.parse(files.get("package-lock.json"));
 	pkg.name = lock.name = lock.packages[""].name = name;
 	pkg.private = true;
-	const { model, build, dev, preview, lint, check } = pkg.scripts;
-	pkg.scripts = {
-		model,
-		build,
-		dev,
-		preview,
-		glb: "node scripts/glb.mjs",
-		test: "node --test scripts/pages.test.mjs scripts/validate.test.mjs scripts/glb.test.mjs && playwright test",
-		lint,
-		check,
-	};
+	const { model, build, dev, preview, glb, test, lint, check } = pkg.scripts;
+	pkg.scripts = { model, build, dev, preview, glb, test, lint, check };
 	files.set("package.json", `${JSON.stringify(pkg, null, "\t")}\n`);
 	files.set("package-lock.json", `${JSON.stringify(lock, null, 2)}\n`);
 	files.set("README.md", readFileSync(join(here, "STARTER.md")));

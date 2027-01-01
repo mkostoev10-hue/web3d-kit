@@ -1,3 +1,13 @@
+export const pagePaths = [
+	"",
+	"example/",
+	"studio/",
+	"gallery/",
+	"learn/",
+	"learn/export/",
+	"learn/integrations/",
+];
+
 export function siteRoot(value) {
 	if (!value) return null;
 	const url = URL.canParse(value) ? new URL(value) : null;

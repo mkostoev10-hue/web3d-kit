@@ -8,7 +8,8 @@ npm run dev
 ```
 
 - [Studio](http://127.0.0.1:4173/web3d-starter/studio/) lets you open a self-contained GLB file, adjust the scene and download a standalone site.
-- [Gallery](http://127.0.0.1:4173/web3d-starter/gallery/) contains six interactive product templates.
+- [Documentation](http://127.0.0.1:4173/web3d-starter/learn/) covers the editor, exports and integration examples.
+- [Gallery](http://127.0.0.1:4173/web3d-starter/gallery/) contains interactive product templates.
 - [Kino 35](http://127.0.0.1:4173/web3d-starter/) demonstrates the camera assembly and surface finishes.
 - [Minimal viewer](http://127.0.0.1:4173/web3d-starter/example/) loads a Blender cube. Edit `example/viewer.js` to customize the scene.
 
@@ -27,3 +28,5 @@ On Linux, use `npx playwright install --with-deps --no-shell chromium firefox we
 ## Deploy
 
 Set `SITE_URL` to your final HTTPS site URL, including any project subpath and a trailing slash, and run `npm run build`. Verify the canonical URLs in the resulting pages. Without `SITE_URL` the local preview uses `noindex`. Publish the contents of `dist/` on a static host, keeping `LICENSE`, `THIRD_PARTY.md` and third-party headers intact. Reset `SITE_URL` for local development.
+
+The original code and demo assets use the [MIT license](LICENSE). Check [third-party terms](THIRD_PARTY.md) before reusing dependencies, especially [GSAP](https://gsap.com/community/standard-license/) in the camera demo. Confirm the rights to any models and textures you add.

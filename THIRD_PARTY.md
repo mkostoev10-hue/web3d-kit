@@ -1,6 +1,6 @@
 # Third-party notices
 
-The [MIT license](LICENSE) covers Web3D Starter's original code, documentation,
+The [MIT license](LICENSE) covers Web3D Kit's original code, documentation,
 demo artwork and captures. Dependencies keep their own licenses. Keep this
 file, the project license and the original library headers with the built site.
 
@@ -44,7 +44,7 @@ Keep those binaries out of release archives.
 
 ## Studio exports
 
-The six model files and previews under `models/templates/` were created for
+The eight model files and previews under `models/templates/` were created for
 Web3D Kit with the included `scripts/design-a.mjs` and `scripts/design-b.mjs`
 generators and their supporting modules. The original geometry, generated
 textures and screenshots use the project MIT license. No brand affiliation or
@@ -55,6 +55,28 @@ from the Three.js examples to create ZIP archives. Copyright (c) 2026 Arjun Barr
 The MIT permission and disclaimer below apply to fflate as well as Three.js.
 Studio, the gallery and the exported site do not use GSAP. Assets you import
 retain their own rights. Include their original notices before distribution.
+
+## Earcut
+
+Three.js includes [Earcut 3.0.2](https://github.com/mapbox/earcut/blob/v3.0.2/LICENSE) in `three.core.js`, shipped with the demo and Studio exports.
+
+```text
+ISC License
+
+Copyright (c) 2024, Mapbox
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+```
 
 ## Three.js and fflate licenses
 

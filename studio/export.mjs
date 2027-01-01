@@ -62,7 +62,12 @@ async function readFile(path) {
 
 export async function downloadSite(buffer, settings, title) {
 	validateGLB(buffer);
-	const { DEFAULTS } = await import("./engine.mjs");
+	const { DEFAULTS, isLightPreset } = await import("./engine.mjs");
+	if (
+		settings.lightPreset !== undefined &&
+		!isLightPreset(settings.lightPreset)
+	)
+		throw new Error("Invalid lighting preset. Reset the view and try again.");
 	const json = serializeSettings(settings, DEFAULTS);
 	const { strToU8, zipSync } = await import(
 		"three/addons/libs/fflate.module.js"

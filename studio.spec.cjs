@@ -4,6 +4,34 @@ const { createServer } = require("node:http");
 const { extname } = require("node:path");
 const { test, expect } = require("@playwright/test");
 
+// Observe the actual scene through Three's devtools hook, including in the ZIP.
+async function observeScene(page) {
+	await page.addInitScript(() => {
+		window.__THREE_DEVTOOLS__ = new EventTarget();
+		window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+			if (detail.isScene) window.modelScene ??= detail;
+		});
+	});
+}
+
+function lighting(page) {
+	return page.evaluate(() => [
+		window.modelScene.environmentIntensity,
+		...window.modelScene.children
+			.filter((object) => object.isDirectionalLight)
+			.map((light) => light.intensity),
+	]);
+}
+
+async function exportSite(page) {
+	const pending = page.waitForEvent("download");
+	await page.locator("#export").click();
+	const zip = await pending;
+	expect(zip.suggestedFilename()).toMatch(/\.zip$/);
+	const { unzipSync } = await import("three/addons/libs/fflate.module.js");
+	return unzipSync(await readFile(await zip.path()));
+}
+
 // Serve only unpacked bytes at a fresh origin. Nested paths catch absolute URLs;
 // no archive-supplied filenames are ever written to disk.
 async function serveExport(files) {
@@ -39,6 +67,7 @@ test("a local GLB and its custom materials survive export to an independent webs
 	baseURL,
 }) => {
 	test.setTimeout(90000);
+	await observeScene(page);
 	const errors = [];
 	let allowed = baseURL;
 	page.on("pageerror", (e) => errors.push(e.message));
@@ -88,25 +117,26 @@ test("a local GLB and its custom materials survive export to an independent webs
 	await page.locator("#color").fill("#235ea1");
 	await expect(page.locator("#tint")).toBeChecked();
 	await page.locator("#roughness").press("End");
+	await page.getByRole("button", { name: "Rim" }).press("Enter");
 	await page.locator("#light").press("End");
+	await expect.poll(() => lighting(page)).toEqual([0.48 * 3, 1.2 * 3, 6 * 3]);
 	await expect
 		.poll(async () => !(await canvas.screenshot()).equals(before))
 		.toBe(true);
 	await page.locator("#scroll").check();
 	await expect(page.locator("#scroll")).toBeChecked();
-	const pending = page.waitForEvent("download");
-	await page.locator("#export").click();
-	const zip = await pending;
-	expect(zip.suggestedFilename()).toMatch(/\.zip$/);
-	const { unzipSync } = await import("three/addons/libs/fflate.module.js");
-	const files = unzipSync(await readFile(await zip.path()));
+	const files = await exportSite(page);
 	expect(Buffer.from(files["model.glb"]).equals(cube)).toBe(true);
 	expect(files.LICENSE.length).toBeGreaterThan(0);
 	expect(files["THIRD_PARTY.md"].length).toBeGreaterThan(0);
+	expect(Buffer.from(files["THIRD_PARTY.md"]).toString()).toContain(
+		"Copyright (c) 2024, Mapbox",
+	);
 	const settings = JSON.parse(Buffer.from(files["settings.json"]).toString());
 	expect(settings).toMatchObject({
 		color: "#235ea1",
 		light: 3,
+		lightPreset: 2,
 		roughness: 1,
 		tint: true,
 		scroll: true,
@@ -122,17 +152,145 @@ test("a local GLB and its custom materials survive export to an independent webs
 		await expect(page.locator("h1")).toHaveText(title);
 		await expect(page.locator("h1 b")).toHaveCount(0);
 		await expect(canvas).toBeVisible();
+		await expect.poll(() => lighting(page)).toEqual([0.48 * 3, 1.2 * 3, 6 * 3]);
 		const playerFrame = await canvas.screenshot();
 		const angle = page.locator("#angle");
 		await angle.press("Home");
 		await expect
 			.poll(async () => !(await canvas.screenshot()).equals(playerFrame))
 			.toBe(true);
+		// Sites exported before lighting presets have no lightPreset property.
+		delete settings.lightPreset;
+		files["settings.json"] = JSON.stringify(settings);
+		await page.reload();
+		await expect(ready).toBeVisible({ timeout: 15000 });
+		await expect
+			.poll(() => lighting(page))
+			.toEqual([0.88 * 3, 1.9 * 3, 2.5 * 3]);
 		expect(errors).toEqual([]);
 	} finally {
 		server.close();
 		server.closeAllConnections();
 	}
+});
+
+test("Studio presets preserve the view and leave unmarked materials intact", async ({
+	page,
+	isMobile,
+}) => {
+	test.setTimeout(60000);
+	await observeScene(page);
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("studio/?model=sneaker");
+	await expect(page.locator("body[data-ready]")).toBeVisible({
+		timeout: 15000,
+	});
+	const button = (name) => page.getByRole("button", { name, exact: true });
+	async function select(name) {
+		const choice = button(name);
+		if (isMobile) await choice.tap();
+		else await choice.press("Space");
+		await expect(choice).toHaveAttribute("aria-pressed", "true");
+	}
+	const surfaces = () =>
+		page.evaluate(() =>
+			["Paint_Suede_Upper", "Lace_Laces"].map((name) => {
+				const { color, metalness, roughness } =
+					window.modelScene.getObjectByName(name).material;
+				return [color.getHexString(), metalness, roughness];
+			}),
+		);
+	const original = await surfaces();
+	const canvas = page.locator("canvas");
+	await canvas.press("ArrowRight");
+	await page.locator("#background").fill("#eef4ff");
+	const before = await canvas.screenshot();
+	await select("Soft fill");
+	const soft = await canvas.screenshot();
+	await select("Rim");
+	const rim = await canvas.screenshot();
+	expect(soft.equals(before)).toBe(false);
+	expect(rim.equals(before)).toBe(false);
+	expect(rim.equals(soft)).toBe(false);
+	await expect(button("Soft fill")).toHaveAttribute("aria-pressed", "false");
+
+	await select("Matte");
+	await expect(page.locator("#tint")).toBeChecked();
+	await expect(page.locator("#color")).toHaveValue("#44514c");
+	await expect(page.locator("#metalness")).toHaveValue("0");
+	await expect(page.locator("#roughness")).toHaveValue("0.98");
+	expect(await surfaces()).toEqual([["44514c", 0, 0.98], original[1]]);
+	await select("Chrome");
+	await expect(button("Matte")).toHaveAttribute("aria-pressed", "false");
+	await expect(page.locator("#color")).toHaveValue("#ced5db");
+	await expect(page.locator("#metalness")).toHaveValue("1");
+	await expect(page.locator("#roughness")).toHaveValue("0.14");
+	expect(await surfaces()).toEqual([["ced5db", 1, 0.14], original[1]]);
+	await expect(button("Rim")).toHaveAttribute("aria-pressed", "true");
+	await select("Default");
+	await select("Soft fill");
+	const files = await exportSite(page);
+	expect(
+		JSON.parse(Buffer.from(files["settings.json"]).toString()),
+	).toMatchObject({
+		tint: true,
+		color: "#ced5db",
+		metalness: 1,
+		roughness: 0.14,
+		lightPreset: 1,
+		light: 1,
+		background: "#eef4ff",
+		azimuth: -22,
+		elevation: 17,
+		zoom: 1.14,
+	});
+	await page.locator("#roughness").press("ArrowRight");
+	await expect(button("Chrome")).toHaveAttribute("aria-pressed", "false");
+	await page.locator("#tint").uncheck();
+	expect(await surfaces()).toEqual(original);
+	await select("Matte");
+	await button("Reset").click();
+	await expect(button("Default")).toHaveAttribute("aria-pressed", "true");
+	await expect(button("Matte")).toHaveAttribute("aria-pressed", "false");
+	await expect(page.locator("#tint")).not.toBeChecked();
+	expect(await surfaces()).toEqual(original);
+	await expect.poll(() => lighting(page)).toEqual([0.88, 1.9, 2.5]);
+	expect(
+		await page
+			.locator("aside")
+			.evaluate((panel) => panel.scrollWidth <= panel.clientWidth),
+	).toBe(true);
+	await page.locator("#file").setInputFiles("fixtures/cube.glb");
+	await expect(page.locator("body[data-ready]")).toHaveAttribute(
+		"data-source",
+		"local",
+	);
+	await select("Matte");
+	await expect(page.locator("#color")).toHaveValue("#ff622e");
+	await button("Reset").click();
+	await expect(page.locator("#color")).toHaveValue("#ff622e");
+	await expect(page.locator("#azimuth")).toHaveValue("25");
+	await expect(page.locator("#metalness")).toHaveValue("0.5");
+	await expect(page.locator("#roughness")).toHaveValue("0.32");
+	await expect(page.locator("#zoom")).toHaveValue("1.1");
+});
+
+test("Studio rejects invalid light presets during export", async ({ page }) => {
+	await page.goto("studio/");
+	const rejected = await page.evaluate(async () => {
+		const { downloadSite } = await import("./export.mjs");
+		const cube = await (await fetch("../fixtures/cube.glb")).arrayBuffer();
+		for (const lightPreset of [-1, 0.5, 3, "1", "#ffffff", null, true, NaN]) {
+			try {
+				await downloadSite(cube, { lightPreset }, "Test");
+				return false;
+			} catch (error) {
+				if (!error.message.includes("Invalid lighting preset")) throw error;
+			}
+		}
+		return true;
+	});
+	expect(rejected).toBe(true);
 });
 
 test("an invalid drop cannot overwrite the last working model", async ({
@@ -177,4 +335,34 @@ test("Studio explains a missing WebGL context without offering a broken export",
 	await expect(page.locator("#export")).toBeDisabled();
 	await expect(page.locator("#import")).toBeDisabled();
 	await expect(page.locator("#reset")).toBeDisabled();
+});
+
+test("audio templates open in Studio and export the selected GLB", async ({
+	page,
+}) => {
+	test.setTimeout(60000);
+	for (const id of ["turntable", "speaker"]) {
+		await page.goto(`gallery/?model=${id}`);
+		await expect(page.locator("body[data-ready]")).toBeVisible({
+			timeout: 15000,
+		});
+		await page.locator("#edit").click();
+		await expect(page.locator("body[data-ready]")).toHaveAttribute(
+			"data-source",
+			id,
+			{ timeout: 15000 },
+		);
+		await page.locator("#matte").click();
+		await page.locator("#soft-fill").click();
+		const files = await exportSite(page);
+		const model = await readFile(`models/templates/${id}.glb`);
+		expect(Buffer.from(files["model.glb"]).equals(model)).toBe(true);
+		expect(
+			JSON.parse(Buffer.from(files["settings.json"]).toString()),
+		).toMatchObject({
+			tint: true,
+			lightPreset: 1,
+			color: id === "speaker" ? "#165560" : "#852b14",
+		});
+	}
 });

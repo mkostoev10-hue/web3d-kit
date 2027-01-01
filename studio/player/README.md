@@ -22,7 +22,7 @@ Open [the local player](http://127.0.0.1:8000/). A WebGL 2 browser and an HTTP o
 
 Everything in this folder, including the original `model.glb` and its metadata, is downloadable once hosted. Check ownership, attribution and private information first. The included license covers the player and original Web3D Kit assets. Imported models and textures keep their own licenses. Keep [LICENSE](LICENSE), [third-party notices](THIRD_PARTY.md) and library headers intact. The export uses Three.js. It does not ship GSAP or the editor.
 
-Use a static host that serves `.mjs` and `.js` as JavaScript. Preserve the directory layout. Set the canonical URL in `index.html` when the final public address is known. The page title and heading can be edited there. Edit `settings.json` to change the initial view.
+Use a static host that serves `.mjs` and `.js` as JavaScript. Preserve the directory layout. Set the canonical URL in `index.html` when the final public address is known. The page title and heading can be edited there. Edit `settings.json` to change the initial view. The optional `lightPreset` number selects default lighting (0), soft fill (1) or rim lighting (2).
 
 To embed the website under `/product/`, put the complete folder there and add the following HTML to the parent page. Replace the iframe title with a specific description of your product.
 

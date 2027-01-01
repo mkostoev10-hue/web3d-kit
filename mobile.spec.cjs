@@ -33,3 +33,51 @@ test("vertical swipes preserve orbit and rotating a phone preserves the chapter"
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(1688);
 	await expect(page.locator("h1")).toHaveText("Inside");
 });
+
+test.describe("high-density touch screen", () => {
+	test.use({ deviceScaleFactor: 3 });
+
+	test("orbit renders fewer pixels and restores full detail at rest", async ({
+		page,
+	}) => {
+		await page.goto("gallery/?model=headphones");
+		await expect(page.locator("body[data-ready]")).toBeVisible({
+			timeout: 15000,
+		});
+		const canvas = page.locator("canvas");
+		const width = () => canvas.evaluate((el) => el.width);
+		const full = await canvas.evaluate((el) => el.clientWidth * 2);
+		await expect.poll(width).toBe(full);
+		const spin = page.locator("#spin");
+		await spin.tap();
+		await expect.poll(width).toBeLessThan(full);
+		await spin.tap();
+		await expect.poll(width).toBe(full);
+
+		const bounds = await canvas.boundingBox();
+		const y = bounds.y + bounds.height / 2;
+		const x = bounds.x + bounds.width / 2;
+		const cdp = await page.context().newCDPSession(page);
+		const touch = (type, dx = 0) =>
+			cdp.send("Input.dispatchTouchEvent", {
+				type,
+				touchPoints: type === "touchEnd" ? [] : [{ x: x + dx, y }],
+			});
+		await touch("touchStart");
+		await touch("touchMove", 48);
+		await expect.poll(width).toBeLessThan(full);
+		// Losing a second finger's implicit capture must not end the main drag.
+		const angle = page.locator("#orbit");
+		const dragged = await angle.inputValue();
+		await canvas.dispatchEvent("lostpointercapture", {
+			pointerId: 901,
+			pointerType: "touch",
+			isPrimary: false,
+		});
+		await touch("touchMove", 72);
+		await expect(angle).not.toHaveValue(dragged);
+		expect(await width()).toBeLessThan(full);
+		await touch("touchEnd");
+		await expect.poll(width).toBe(full);
+	});
+});

@@ -18,6 +18,7 @@ const swatches = [
 ];
 
 let viewer,
+	defaults,
 	initial,
 	source,
 	busy = false,
@@ -63,6 +64,22 @@ range("camera", "elevation", "Elevation", -80, 80, 1, "°");
 range("camera", "zoom", "Zoom", 0.5, 2, 0.01, "×");
 range("assembly", "explode", "Explode", 0, 1, 0.01);
 
+const presets = new Map();
+function bindPreset(button, patch) {
+	presets.set(button, patch);
+	button.onclick = () => apply(patch);
+}
+bindPreset(byId("default-light"), { lightPreset: 0 });
+bindPreset(byId("soft-fill"), { lightPreset: 1 });
+bindPreset(byId("rim"), { lightPreset: 2 });
+const matte = { tint: true, metalness: 0, roughness: 0.98 };
+bindPreset(byId("matte"), matte);
+bindPreset(byId("chrome"), {
+	tint: true,
+	color: "#ced5db",
+	metalness: 1,
+	roughness: 0.14,
+});
 for (const [name, color] of swatches) {
 	const button = document.createElement("button");
 	button.type = "button";
@@ -70,7 +87,7 @@ for (const [name, color] of swatches) {
 	button.setAttribute("aria-label", name);
 	button.style.backgroundColor = color;
 	button.dataset.color = color;
-	button.onclick = () => apply({ color, tint: true });
+	bindPreset(button, { color, tint: true });
 	byId("color").before(button);
 }
 function sync(values) {
@@ -106,14 +123,12 @@ function sync(values) {
 		panel.style.setProperty("--stage", background);
 		panel.style.setProperty("--ink", luminance > 0.179 ? "#000" : "#fff");
 	}
-	if ("tint" in values || "color" in values) {
-		for (const button of document.querySelectorAll("[data-color]")) {
-			button.setAttribute(
-				"aria-pressed",
-				String(
-					byId("tint").checked && byId("color").value === button.dataset.color,
-				),
+	if ("tint" in values || "lightPreset" in values) {
+		for (const [button, patch] of presets) {
+			const active = Object.entries(patch).every(
+				([key, value]) => values[key] === value,
 			);
+			button.setAttribute("aria-pressed", String(active));
 		}
 	}
 	if (values.spin === false) delete metrics.dataset.fps;
@@ -177,6 +192,8 @@ async function loadModel(file, template) {
 		const stats = await viewer.load(buffer);
 		source = buffer;
 		body.dataset.source = file ? "local" : (template?.id ?? "kino");
+		initial = { ...defaults, ...template?.view };
+		matte.color = initial.color;
 		title.value = file ? defaultTitle : (template?.title ?? "Kino 35");
 		apply(initial);
 		const size =
@@ -261,8 +278,8 @@ async function start() {
 	byId("gallery").hidden = !templates.length;
 	const model = new URLSearchParams(location.search).get("model");
 	const template = templates.find((item) => item.id === model);
-	initial = { ...DEFAULTS, ...template?.view };
-	sync(initial);
+	defaults = DEFAULTS;
+	sync(defaults);
 	viewer = createViewer(canvas, {
 		homeView: () => initial,
 		onChange: sync,

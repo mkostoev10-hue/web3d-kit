@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Blender, React, Vue and Next.js integrations | Web3D Kit</title>
+  <meta name="description" content="Export a GLB from Blender, inspect it locally, create a Web3D Kit project and embed a Studio viewer in React, Vue or Next.js.">
+  <link rel="icon" href="../../mark.svg">
+  <link rel="stylesheet" href="../guide.css">
+</head>
+<body id="top">
+  <a class="skip" href="#guide" tabindex="0">Skip to instructions</a>
+  <header class="wrap">
+    <a class="brand" href="../../" rel="home"><img src="../../mark.svg" width="28" height="28" alt="">Web3D Kit</a>
+    <nav aria-label="Documentation">
+      <a href="../">Get started</a>
+      <a href="../export/">Export</a>
+      <a href="./" aria-current="page">Integrations</a>
+    </nav>
+    <a href="../../gallery/">Gallery</a>
+    <a href="../../studio/">Studio</a>
+  </header>
+  <main>
+    <div class="hero coupe">
+      <div class="wrap">
+        <div>
+          <h1>Integrations</h1>
+          <p>Bring a Blender model into Studio or add an exported viewer to a React, Vue or Next.js app.</p>
+          <a class="ts-button" href="../../studio/?model=car">Edit the coupe in Studio</a>
+        </div>
+        <img src="../../models/templates/car.webp" width="960" height="720" alt="Blue Flux coupe with silver wheels">
+      </div>
+    </div>
+    <div class="guide wrap">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a href="#blender">Blender</a>
+        <a href="#create">Local project</a>
+        <a href="#optimize">GLB tools</a>
+        <a href="#react">React</a>
+        <a href="#vue">Vue 3</a>
+        <a href="#next">Next.js</a>
+      </nav>
+      <article id="guide" tabindex="-1">
+        <section id="blender">
+          <h2>Export from Blender</h2>
+          <p>In a copy of your scene, apply rotation and scale. Use Principled BSDF materials and bake procedural textures to PNG or JPEG. To recolor just the body of a car in Studio, name that mesh <code>PaintBody</code>.</p>
+          <p>Select the meshes. Choose <strong>File → Export → glTF 2.0</strong>, then <strong>glTF Binary (.glb)</strong>. Export the selection with +Y up and compression off. Drop the file into <a href="../../studio/">Studio</a> to check the materials and framing.</p>
+          <details>
+            <summary>Use the optional Blender add-on</summary>
+            <p>In Blender 4.3 or later, open <strong>Edit → Preferences → Add-ons</strong>. Choose <strong>Install from Disk</strong> and select the downloaded <a href="https://github.com/mkostoev10-hue/web3d-kit/blob/main/integrations/blender/web3d_export.py">web3d_export.py</a>. Enable <strong>Web3D Kit GLB Export</strong>.</p>
+            <p>In Object Mode, select the meshes at the frame you want. Choose <strong>File → Export → Web3D Kit (.glb)</strong> and use a new filename. The add-on exports a static model without cameras, lights or animation.</p>
+          </details>
+        </section>
+        <section id="create">
+          <h2>Start a local project</h2>
+          <p>Use the <a href="https://github.com/mkostoev10-hue/web3d-kit">Web3D Kit source</a> with Node.js 22 or newer and npm. From the repository root, run the <a href="https://github.com/mkostoev10-hue/web3d-kit/blob/main/packages/create-web3d-kit/README.md">local CLI</a> to create a new sibling folder.</p>
+          <pre><code>node packages/create-web3d-kit/cli.mjs ../my-scene
+cd ../my-scene
+npm ci --ignore-scripts
+npm run dev</code></pre>
+          <p>Open <code>http://127.0.0.1:4173/web3d-starter/studio/</code>. After editing the source, run <code>npm run build</code> in another terminal in the new project and refresh the page.</p>
+        </section>
+        <section id="optimize">
+          <h2>Inspect and optimize a GLB</h2>
+          <p>Try these commands in the project root with the included camera. Replace the paths with your own GLB and a new output filename when you’re ready.</p>
+          <pre><code>npm run glb -- inspect models/kino.glb
+npm run glb -- optimize models/kino.glb kino-small.glb</code></pre>
+          <p>The <a href="https://github.com/mkostoev10-hue/web3d-kit/blob/main/docs/optimization.md">optimizer</a> repacks the file and preserves the geometry and image data. Both commands require a GLB that meets the <a href="../#imports">Studio import limits</a>. If your file is too large, simplify the mesh or resize textures in Blender before running the commands.</p>
+        </section>
+        <section id="react">
+          <h2>Embed with React</h2>
+          <p>Extract your <a href="../export/#download">Studio ZIP</a> into <code>public/product/</code> in an app that serves <code>public/</code> at the site root. Copy <a href="https://github.com/mkostoev10-hue/web3d-kit/blob/main/integrations/react/Web3DViewer.tsx">Web3DViewer.tsx</a> next to your page component.</p>
+          <pre><code>import { Web3DViewer } from "./Web3DViewer";
+
+export default function ProductPage() {
+  return (
+    &lt;Web3DViewer
+      src="/product/index.html"
+      title="Flux coupe in blue, interactive view"
+    /&gt;
+  );
+}</code></pre>
+          <p>The component renders an iframe. Include your app’s base path in <code>src</code> if necessary. Keep the path under your control and serve only reviewed exports. Add a text description for readers who cannot use WebGL.</p>
+        </section>
+        <section id="vue">
+          <h2>Embed with Vue 3 and Vite</h2>
+          <p>Extract a trusted export into <code>public/product/</code> and build the viewer URL from <code>import.meta.env.BASE_URL</code>. That way the iframe and its standalone link also work when the app is served under a path like <code>/shop/</code>.</p>
+          <p>Use the <a href="https://github.com/mkostoev10-hue/web3d-kit/blob/main/integrations/vue/README.md">Vue component and production checks</a> to test both paths.</p>
+        </section>
+        <section id="next">
+          <h2>Run the Next.js example</h2>
+          <p>Start in the original repository root. The <a href="https://github.com/mkostoev10-hue/web3d-kit/blob/main/integrations/next/README.md">Next.js example</a> has its own dependencies and starts with the Kino 35 camera.</p>
+          <pre><code>npm ci --ignore-scripts
+npm run build
+cd integrations/next
+npm ci --ignore-scripts
+npm run dev</code></pre>
+          <p>Open <code>http://127.0.0.1:4509/</code> and try <strong>Open standalone</strong>. To use your own export, extract it into <code>integrations/next/public/product/</code> with <code>index.html</code> directly inside that folder. Restart the example.</p>
+        </section>
+        <a class="next" href="../export/#embed">Embed with plain HTML</a>
+      </article>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span>Web3D Kit 1.4 guide</span>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>

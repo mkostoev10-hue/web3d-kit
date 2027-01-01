@@ -54,11 +54,22 @@ for (const [i, name] of sources.entries()) {
 	cursor = next + 1;
 }
 const pkg = JSON.parse(readFileSync(join(here, "package.json")));
+const starter = JSON.parse(Buffer.from(snapshot["package.json"], "base64"));
+const lock = JSON.parse(Buffer.from(snapshot["package-lock.json"], "base64"));
 if (
-	JSON.parse(Buffer.from(snapshot["package.json"], "base64")).version !==
-	pkg.version
+	starter.version !== pkg.version ||
+	lock.version !== pkg.version ||
+	lock.packages[""].version !== pkg.version
 )
-	throw new Error("Align the CLI and starter versions before packing.");
+	throw new Error(
+		"Align the CLI, starter and lockfile versions before packing.",
+	);
+if (
+	pkg.license !== "MIT" ||
+	starter.license !== pkg.license ||
+	snapshot.LICENSE !== readFileSync(join(here, "LICENSE"), "base64")
+)
+	throw new Error("Check the CLI and starter MIT notices before packing.");
 
 // Store exact bytes in one file so npm cannot omit the project's lockfile.
 const dir = join(here, "dist");

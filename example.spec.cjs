@@ -8,7 +8,7 @@ test("minimal Blender example renders and responds to a keyboard", async ({
 		if (msg.type() === "error") errors.push(msg.text());
 	});
 	await page.goto("example/");
-	await expect(page).toHaveTitle("Minimal GLB viewer · Web3D Starter");
+	await expect(page).toHaveTitle("Minimal GLB viewer · Web3D Kit");
 	const input = page.getByRole("slider");
 	await expect(input).toBeEnabled({ timeout: 15000 });
 	const model = page.locator("canvas");

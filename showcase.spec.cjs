@@ -18,7 +18,7 @@ test("tour, materials, orbit, zoom, keyboard and guide work under a project path
 			errors.push(res.url());
 	});
 	await page.goto("./");
-	await expect(page).toHaveTitle(/Kino 35.*Web3D Starter/);
+	await expect(page).toHaveTitle(/Kino 35.*Web3D Kit/);
 	await expect(page.locator("[data-ready]")).toBeVisible({ timeout: 15000 });
 	const model = page.locator("canvas");
 	const button = (name) => page.getByRole("button", { name, exact: true });
@@ -89,6 +89,9 @@ test("tour, materials, orbit, zoom, keyboard and guide work under a project path
 	await guide.focus();
 	await page.keyboard.press("Enter");
 	await expect(page.getByRole("dialog")).toBeVisible();
+	await expect(
+		page.getByRole("dialog").locator('a[href="./learn/"]'),
+	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(guide).toBeFocused();
 	expect(errors).toEqual([]);

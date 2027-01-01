@@ -71,6 +71,11 @@
       <fieldset id="controls" disabled aria-label="Scene settings">
         <section>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>Lighting</h3>
+          <fieldset class="presets" aria-label="Lighting preset">
+            <button type="button" id="default-light">Default</button>
+            <button type="button" id="soft-fill">Soft fill</button>
+            <button type="button" id="rim">Rim</button>
+          </fieldset>
           <label class="line" for="background">Background <span class="picker"><span id="bg-text"></span><input type="color" id="background" value="#e1e9f5"></span></label>
           <div id="lighting"></div>
         </section>
@@ -79,6 +84,10 @@
             <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>Material</h3>
             <label class="toggle" for="tint">Tint<input type="checkbox" id="tint" role="switch" aria-checked="false"></label>
           </div>
+          <fieldset class="presets" aria-label="Material finish">
+            <button type="button" id="matte">Matte</button>
+            <button type="button" id="chrome">Chrome</button>
+          </fieldset>
           <fieldset class="palette" aria-label="Tint color">
             <input type="color" id="color" value="#ff622e" title="Custom color" aria-label="Custom tint color">
           </fieldset>

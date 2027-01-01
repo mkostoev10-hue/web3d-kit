@@ -30,6 +30,10 @@ The optimizer compares the binary ranges described by [glTF buffer views](https:
 
 Use an uncompressed, self-contained GLB 2.0 up to 32 MiB with embedded PNG or JPEG textures. Studio also limits geometry complexity and decoded image size. See the [Blender export guide](guide.md) if validation fails. The optimizer rejects integers outside JavaScript's safe range to avoid rounding metadata.
 
+## Rendering during motion
+
+On high-density screens with a coarse primary pointer, Studio, the gallery and the exported viewer cap the drawing buffer at 1.5 device pixels per CSS pixel during a touch orbit, auto-rotation or animated scrolling. At rest the usual cap of 2 returns. Both modes also respect the existing two-million-pixel limit and the GPU texture size limit. This affects the viewer's rendering workload only. It leaves the model, textures, CSS layout and saved camera settings intact.
+
 ## Check the result on a device
 
 1. Open each file in Studio and compare the same angle, material and lighting.

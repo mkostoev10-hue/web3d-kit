@@ -1,4 +1,4 @@
-# Contributing to Web3D Starter
+# Contributing to Web3D Kit
 
 A good first contribution is a small example, a reproducible browser bug or a clearer export step. Read the [code of conduct](CODE_OF_CONDUCT.md). For security issues, use [private reporting](SECURITY.md).
 

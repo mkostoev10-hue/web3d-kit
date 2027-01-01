@@ -121,7 +121,7 @@ output {
 }
 #templates {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
+	grid-template-columns: repeat(8, minmax(0, 1fr));
 	gap: clamp(5px, 1vw, 14px);
 	padding: 10px;
 	border-radius: 28px;
@@ -468,7 +468,7 @@ input[type="range"] {
 			filter 180ms;
 	}
 }
-@media (max-width: 1150px) {
+@media (max-width: 1500px) {
 	#templates a {
 		display: flex;
 		flex-direction: column;
@@ -565,6 +565,14 @@ input[type="range"] {
 		border-radius: 10px;
 	}
 }
+@media (max-width: 660px) {
+	#templates {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+	#templates img {
+		max-width: 72px;
+	}
+}
 @media (max-width: 560px) {
 	:root {
 		--gap: 12px;
@@ -605,6 +613,9 @@ input[type="range"] {
 	}
 }
 @media (max-width: 380px) {
+	canvas {
+		height: calc(100% - 32px);
+	}
 	header {
 		font-size: 16px;
 	}
@@ -612,7 +623,7 @@ input[type="range"] {
 		margin-inline: 5px;
 	}
 	#templates a {
-		font-size: 10px;
+		font-size: 12px;
 		letter-spacing: -0.03em;
 	}
 	.demo svg {

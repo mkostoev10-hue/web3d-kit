@@ -11,6 +11,8 @@
 
 [Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Видео за 30 секунд](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.3.0)
 
+**Предпросмотр 1.4.** [Запустите эту ветку локально](#быстрый-запуск), чтобы открыть [руководство](http://127.0.0.1:4173/web3d-starter/learn/), разобрать проигрыватель и сравнить отделку колонки. В Studio доступны три схемы света, матовое покрытие и хром. Публичное демо пока показывает предыдущий релиз.
+
 ## Первый экспорт
 
 1. Откройте [механические часы](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=watch) и нажмите **Edit in Studio**. Чтобы загрузить свою модель, выберите **Import GLB** в Studio.
@@ -19,7 +21,7 @@
 
 В архив входят модель, настройки и просмотрщик. Перед публикацией проверьте содержимое модели и её метаданные.
 
-## Шесть интерактивных примеров
+## Восемь интерактивных примеров
 
 Выберите сцену в [галерее](https://mkostoev10-hue.github.io/web3d-kit/gallery/). Нажмите **Edit in Studio**, чтобы открыть исходную версию сцены и настроить её перед экспортом.
 
@@ -34,9 +36,18 @@
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=phone"><img src="models/templates/phone.webp" width="32%" alt="Рассмотреть камеры телефона Axis"></a>
 </p>
 
+Новые модели 1.4 открываются в локальной галерее после запуска проекта.
+
+<p>
+  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=turntable"><img src="models/templates/turntable.webp" width="48%" alt="Разобрать проигрыватель Tempo в локальной галерее"></a>
+  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=speaker"><img src="models/templates/speaker.webp" width="48%" alt="Изменить отделку колонки Cove в локальной галерее"></a>
+</p>
+
 [Руководство по галерее](docs/gallery.md) · [Инструкция по Studio](docs/studio.ru.md) · [На компьютере](docs/media/studio.webp) · [На телефоне](docs/media/studio-mobile.webp)
 
 ## Быстрый запуск
+
+Для 1.4 скачайте **Code → Download ZIP** с этой ветки и распакуйте архив. Команда клонирования ниже загружает основную ветку.
 
 Установите [Node.js](https://nodejs.org/) версии 22 или новее вместе с npm. Если исходники уже скачаны, откройте их папку в терминале и начните с `npm ci`.
 
@@ -49,7 +60,7 @@ npm run dev
 
 Откройте [Kino 35](http://127.0.0.1:4173/web3d-starter/), [Studio](http://127.0.0.1:4173/web3d-starter/studio/) или [минимальный пример](http://127.0.0.1:4173/web3d-starter/example/index.html). Сервер доступен только на этом компьютере. После правок выполните `npm run build` во втором терминале и обновите вкладку. Автоматической пересборки нет.
 
-## Инструменты версии 1.3
+## Инструменты разработки
 
 Первая команда создаст проект в новой папке. Для запуска откройте её и выполните `npm ci` и `npm run dev`. Остальные две команды запускаются из исходной папки набора.
 
@@ -61,6 +72,7 @@ npm run glb -- optimize models/kino.glb models/kino-small.glb
 
 [Генератор](packages/create-web3d-kit/README.md) работает локально, без публикации в npm. [Оптимизатор](docs/optimization.md) записывает отдельную копию GLB. Откройте её в Studio и сравните с оригиналом.
 
+- [Руководство для Vue 3 и Vite](integrations/vue/README.md) показывает, как разместить просмотрщик в корне сайта или в подпапке.
 - [Дополнение Blender](integrations/blender/README.md) экспортирует выбранные объекты в текущем кадре.
 - [Компонент React с типами TypeScript](integrations/react/README.md) встраивает готовый просмотрщик через iframe.
 - [Пример Next.js](integrations/next/README.md) поддерживает демонстрационную камеру и ваш экспорт из Studio.

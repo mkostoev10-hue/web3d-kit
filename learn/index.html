@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Getting started with Studio | Web3D Kit</title>
+  <meta name="description" content="Build a 3D product page in Web3D Kit. Start with the Meridian watch or your own GLB, set the lighting and finish, and check the mobile view.">
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="./guide.css">
+</head>
+<body id="top">
+  <a class="skip" href="#guide" tabindex="0">Skip to instructions</a>
+  <header class="wrap">
+    <a class="brand" href="../" rel="home"><img src="../mark.svg" width="28" height="28" alt="">Web3D Kit</a>
+    <nav aria-label="Documentation">
+      <a href="./" aria-current="page">Get started</a>
+      <a href="./export/">Export</a>
+      <a href="./integrations/">Integrations</a>
+    </nav>
+    <a href="../gallery/">Gallery</a>
+    <a href="../studio/">Studio</a>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Your first 3D page</h1>
+          <p>Frame the Meridian watch, try a new finish on the strap and download an interactive product page.</p>
+          <a class="ts-button" href="../studio/?model=watch">Edit the watch in Studio</a>
+        </div>
+        <img src="../models/templates/watch.webp" width="960" height="720" alt="Meridian chronograph with a black dial and an orange strap">
+      </div>
+    </div>
+    <div class="guide wrap">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a href="#model">Choose a model</a>
+        <a href="#camera">Camera</a>
+        <a href="#finish">Lighting and finish</a>
+        <a href="#motion">Motion</a>
+        <a href="#preview">Mobile preview</a>
+        <a href="#gallery">Gallery models</a>
+        <a href="#imports">Import limits</a>
+      </nav>
+      <article id="guide" tabindex="-1">
+        <section id="model">
+          <h2>Choose a model</h2>
+          <p>Use a browser with WebGL 2. Start with the watch or choose <strong>Import GLB</strong> in <a href="../studio/">Studio</a> to load your own model. You can also drop a single <code>.glb</code> file onto the preview. The file stays on your device.</p>
+          <p>Enter a <strong>Site title</strong>. This becomes the heading on your exported page.</p>
+        </section>
+        <section id="camera">
+          <h2>Frame the watch</h2>
+          <p>Drag the preview to turn the dial toward you. On a phone, swipe sideways to rotate and vertically to scroll. For a precise front view, set <strong>Azimuth</strong> and <strong>Elevation</strong> to 0°.</p>
+          <p>Using a keyboard? Press <kbd>Tab</kbd> to focus the preview. Use the arrow keys to orbit, <kbd>+</kbd> and <kbd>−</kbd> to zoom, and <kbd>Home</kbd> to return to the starting view.</p>
+        </section>
+        <section id="finish">
+          <h2>Compare lighting and finishes</h2>
+          <p>Keep the camera still so you can see what changes on the strap.</p>
+          <ol>
+            <li>Under <strong>Material</strong>, compare <strong>Matte</strong> with <strong>Chrome</strong>. Rotate the watch slightly to see the reflection move.</li>
+            <li>Under <strong>Lighting</strong>, start with <strong>Default</strong>. Try <strong>Soft fill</strong> for gentler contrast or <strong>Rim</strong> to bring out the edges. Use <strong>Intensity</strong> to adjust brightness.</li>
+            <li>Choose a color and adjust <strong>Roughness</strong> and <strong>Metalness</strong>. Turn off <strong>Tint</strong> to restore the original materials.</li>
+          </ol>
+          <details>
+            <summary>Why did my whole model change color?</summary>
+            <p>In Blender, prefix the names of editable meshes or nodes with <code>Paint</code>, as in <code>PaintCase</code>, or name an editable material <code>Finish</code>. Names are case-sensitive. Without these markers, Studio applies the tint to every surface.</p>
+          </details>
+        </section>
+        <section id="motion">
+          <h2>Show how the parts fit</h2>
+          <p>Move <strong>Explode</strong> to separate the watch layers. Return it to zero to reassemble the watch. For your own assembly, keep the main parts separate when <a href="./integrations/#blender">exporting from Blender</a>.</p>
+          <p>Try <strong>Auto rotate</strong> for a continuous turn or <strong>Rotate on scroll</strong> to let readers control the angle. A reduced motion preference disables automatic movement. Imported animation clips stay in a static pose.</p>
+        </section>
+        <section id="preview">
+          <h2>Check the mobile view</h2>
+          <p>Choose <strong>Mobile preview</strong> above the model. If the strap touches the edge, reduce <strong>Zoom</strong>. Switch back with <strong>Fit preview</strong>. Check the exported page on a real phone, too.</p>
+          <p>Happy with the framing? Choose <strong>Download site</strong>, then <a href="./export/">preview the exported page</a>.</p>
+        </section>
+        <section id="gallery">
+          <h2>Try another model</h2>
+          <p>The <a href="../gallery/">gallery</a> has eight examples. Choose <strong>Edit in Studio</strong> to load the original preset. Make any changes you want to keep in Studio.</p>
+          <ul class="models">
+            <li><a href="../gallery/?model=watch">Meridian watch</a></li>
+            <li><a href="../gallery/?model=car">Flux coupe</a></li>
+            <li><a href="../gallery/?model=house">Terrace house</a></li>
+            <li><a href="../gallery/?model=sneaker">Ridge sneaker</a></li>
+            <li><a href="../gallery/?model=headphones">Phase headphones</a></li>
+            <li><a href="../gallery/?model=phone">Axis phone</a></li>
+            <li><a href="../gallery/?model=turntable">Tempo turntable</a></li>
+            <li><a href="../gallery/?model=speaker">Cove speaker</a></li>
+          </ul>
+        </section>
+        <section id="imports">
+          <h2>Fix a failed import</h2>
+          <p>Export a self-contained GLB 2.0 with one binary chunk. Embed the geometry and PNG or JPEG images. Remove external references and data URLs. Turn off Draco, Meshopt and GPU instancing.</p>
+          <details>
+            <summary>Check the import limits</summary>
+            <ul>
+              <li>32 MiB per file, including up to 4 MiB of JSON.</li>
+              <li>1,000,000 triangles per scene, 4,096 primitives and 8,192 nodes.</li>
+              <li>4,096 pixels per image side and 16,777,216 pixels across all images.</li>
+            </ul>
+            <p>Try smaller images or simpler meshes, then <a href="./integrations/#optimize">inspect the GLB locally</a>.</p>
+          </details>
+        </section>
+        <a class="next" href="./export/" rel="next">Export and host your page</a>
+      </article>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span>Web3D Kit 1.4 guide</span>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>

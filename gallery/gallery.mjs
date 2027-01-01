@@ -231,7 +231,7 @@ async function show(item) {
 		else link.removeAttribute("aria-current");
 	}
 
-	document.title = `${item.title} · 3D template gallery | Web3D Starter`;
+	document.title = `${item.title} · 3D template gallery | Web3D Kit`;
 	find("#title").replaceChildren(...label(item).childNodes);
 	find("#description").textContent = item.description;
 	find("#edit").href = `../studio/?model=${item.id}`;
@@ -241,7 +241,9 @@ async function show(item) {
 	find(".stage").style.backgroundColor = item.view.background;
 	canvas.setAttribute("aria-label", `${item.title} in 3D`);
 	for (const panel of controls.querySelectorAll("[data-panel]"))
-		panel.hidden = panel.dataset.panel !== item.id;
+		panel.hidden = !panel.dataset.panel.split(" ").includes(item.id);
+	find("#material-label").textContent =
+		item.id === "speaker" ? "Cabinet finish" : "Upper finish";
 	tour(false);
 	available(false, `Loading ${item.title}…`);
 	find("main").hidden = false;

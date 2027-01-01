@@ -1,3 +1,4 @@
+import { validateHotspots } from "./hotspots.mjs";
 import { validateGLB } from "./validate.mjs";
 
 // Only ship the files that the player needs. No code from the editor goes in the ZIP.
@@ -5,6 +6,8 @@ export const PLAYER_FILES = Object.freeze({
 	"index.html": "studio/player/template.txt",
 	"player.css": "studio/player/player.css",
 	"player.mjs": "studio/player/player.mjs",
+	"hotspots.css": "studio/hotspots.css",
+	"hotspots.mjs": "studio/hotspots.mjs",
 	"README.md": "studio/player/README.md",
 	"engine.mjs": "studio/engine.mjs",
 	"validate.mjs": "studio/validate.mjs",
@@ -19,7 +22,7 @@ export const PLAYER_FILES = Object.freeze({
 		"vendor/environments/RoomEnvironment.js",
 });
 
-function serializeSettings(settings, defaults) {
+function serializeSettings(settings, defaults, hotspots) {
 	const clean = {};
 	for (const [key, fallback] of Object.entries(defaults)) {
 		const value = settings[key] ?? fallback;
@@ -32,6 +35,7 @@ function serializeSettings(settings, defaults) {
 		}
 		clean[key] = value;
 	}
+	clean.hotspots = validateHotspots(hotspots);
 	return JSON.stringify(clean, null, 2);
 }
 
@@ -60,7 +64,7 @@ async function readFile(path) {
 	return text;
 }
 
-export async function downloadSite(buffer, settings, title) {
+export async function downloadSite(buffer, settings, title, hotspots = []) {
 	const { animations } = validateGLB(buffer, { playableOnly: true });
 	const { DEFAULTS, isLightPreset, isClip, SPEED_RANGE } = await import(
 		"./engine.mjs"
@@ -86,7 +90,7 @@ export async function downloadSite(buffer, settings, title) {
 		throw new Error(
 			"Invalid animation settings. Reset the view and try again.",
 		);
-	const json = serializeSettings(settings, DEFAULTS);
+	const json = serializeSettings(settings, DEFAULTS, hotspots);
 	const { strToU8, zipSync } = await import(
 		"three/addons/libs/fflate.module.js"
 	);

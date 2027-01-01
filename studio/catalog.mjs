@@ -98,6 +98,18 @@ export const templates = [
 	},
 	{
 		id: "speaker",
+		hotspots: [
+			{
+				point: [0, -0.056, 0.107],
+				title: "Woofer",
+				text: "A copper cone sits inside a flexible surround. The recessed rim separates the moving diaphragm from the cabinet.",
+			},
+			{
+				point: [-0.00148, 0.09285, 0.10485],
+				title: "Tweeter",
+				text: "A perforated metal grille protects the small dome that handles the high frequencies.",
+			},
+		],
 		title: "Cove speaker",
 		description: "Change the cabinet finish around the copper woofer.",
 		accent: "#165560",

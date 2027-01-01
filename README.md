@@ -4,16 +4,15 @@
 
 **[Live demo](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Open Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Guides](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Use this template](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [По-русски](README.ru.md)
 
-<a href="https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/rotor.webp">
-    <img src="docs/media/rotor.gif" width="100%" alt="Three nested rings spin on different axes in the Rotor kinetic sculpture">
-  </picture>
+<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker">
+  <img src="docs/media/cove-pins.webp" width="100%" alt="Cove speaker in Studio with numbered hotspots on the woofer and tweeter and a description open">
 </a>
 
-[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.5](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.5.0)
+[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.6](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.6.0)
 
-**Try 1.5.** Press **Play** on [Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) and switch from **Orbit** to **Pulse**. Both animations are built into the GLB. [Open Rotor in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor) to set the speed and export the interactive page.
+**Try 1.6.** Open the [Cove speaker in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker). Select the **Woofer** hotspot, edit its **Description** and choose **Download site**. Visitors can select the numbered markers to read about each part.
+
+**GLB animation.** Press **Play** on [Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1), switch from **Orbit** to **Pulse** and [set the speed in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor).
 
 ## Export your first site
 

@@ -26,6 +26,16 @@ For hosting, keep the extracted folder structure intact. Serve `.mjs` files as J
 
 **Privacy.** Studio reads your GLB in the browser. The ZIP contains the model itself, including embedded metadata. Before sharing, check [asset rights and credits](guide.md#asset-checklist), scrub private data from the original and export again.
 
+## Label product details
+
+Open the [Cove speaker in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker). Select a numbered hotspot on the speaker or its title in the **Hotspots** list. Edit **Title** and **Description** to explain what that part does. Studio applies your changes as you type.
+
+1. Choose **Add hotspot**, then click or tap the model. With a keyboard, center the part in the preview, choose **Add hotspot**, focus the preview and press Enter. Press Escape or choose **Add hotspot** again to cancel placement.
+2. Give the hotspot a title of up to 80 characters and a description of up to 360. You can add up to 12 hotspots. To remove one, select it and choose **Delete hotspot**.
+3. Choose **Download site**. On the exported page, select a number to read the label. Press Escape or select the same number again to close it.
+
+Hotspots stay at fixed positions on the model. They turn with the model but do not follow individual parts during animation or **Explode**. Check the placement from several angles. **Reset** keeps your hotspots. Loading another model replaces them, so download your site first.
+
 ## Play GLB animations
 
 Open [Rotor in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor) or import a GLB with embedded animation clips. Studio and the exported viewer show **Animation** only for models with clips.

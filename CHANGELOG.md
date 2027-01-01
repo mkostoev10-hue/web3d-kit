@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.6.0) · 2027-01-02
+
+- Explore the two speaker drivers on [Cove](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and add up to 12 numbered hotspots to any model with a pointer or keyboard.
+- Edit plain-text captions, delete pins and take them into the standalone ZIP. The viewer hides occluded pins and supports touch, keyboard and screen reader labels. Anchors stay at fixed model coordinates during animation.
+- Reject malformed or duplicate positions before changing a scene. Earlier sites without hotspots still open.
+
 ## [1.5.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.5.0) · 2027-01-02
 
 - Play two embedded animation clips in [Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) with a fixed camera. The original cube remains the default example.

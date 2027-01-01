@@ -4,16 +4,15 @@
 
 **[Открыть демо](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Открыть Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Руководство](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Использовать шаблон](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [English](README.md)
 
-<a href="https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/rotor.webp">
-    <img src="docs/media/rotor.gif" width="100%" alt="Три вложенных кольца кинетической скульптуры Rotor вращаются вокруг разных осей">
-  </picture>
+<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker">
+  <img src="docs/media/cove-pins.webp" width="100%" alt="Колонка Cove в Studio с пронумерованными метками на динамиках и открытым описанием">
 </a>
 
-[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.5](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.5.0)
+[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.6](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.6.0)
 
-**Попробуйте в 1.5.** В [демо со скульптурой Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) нажмите **Play** и переключитесь с **Orbit** на **Pulse**. Обе анимации встроены в GLB. [Откройте Rotor в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor), выберите скорость и скачайте интерактивную страницу.
+**Попробуйте в 1.6.** Откройте [колонку Cove в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker). Выберите метку **Woofer**, измените описание (**Description**) и нажмите **Download site**. На готовой странице посетители смогут нажимать на номера и читать о каждой детали.
+
+**Анимация GLB.** В [демо Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) нажмите **Play**, переключитесь с **Orbit** на **Pulse** и [настройте скорость в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor).
 
 ## Первый экспорт
 

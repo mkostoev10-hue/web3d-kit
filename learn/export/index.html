@@ -53,6 +53,7 @@
           <p>With Python 3 installed, open a terminal in the extracted folder next to <code>index.html</code>. Start a server on your computer.</p>
           <pre><code>python -m http.server 8000 --bind 127.0.0.1</code></pre>
           <p>Visit <code>http://127.0.0.1:8000/</code> in a WebGL 2 browser. Move the <strong>Rotation</strong> slider, zoom in and choose <strong>Reset view</strong>. The model should return to the angle you saved in Studio. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop the server.</p>
+          <p>If you added <a href="../#hotspots">hotspots</a>, turn the model to bring a marker into view. Select its number to read the label. Select it again or press <kbd>Escape</kbd> to close it.</p>
           <details>
             <summary>Why is the viewer blank?</summary>
             <p>Opening <code>index.html</code> directly can block the model and scripts. Check that the browser address starts with <code>http://</code> or <code>https://</code>. If you see a folder listing, start the server in the folder that contains <code>index.html</code>.</p>
@@ -64,6 +65,7 @@
             <li><code>index.html</code> holds the title, heading and player controls.</li>
             <li><code>model.glb</code> contains your original 3D model and any embedded clips.</li>
             <li><code>settings.json</code> stores the initial view, lighting, material and motion settings, including the selected clip index (<code>clip</code>), playback state (<code>playing</code>) and speed (<code>speed</code>).</li>
+            <li>The <code>hotspots</code> array in <code>settings.json</code> holds each marker’s position, title and description. Check these for private information before publishing.</li>
             <li>The player scripts, stylesheet and <code>vendor/</code> folder run the page with local Three.js modules.</li>
             <li><code>README.md</code> explains the controls. Keep <code>LICENSE</code>, <code>THIRD_PARTY.md</code> and the library headers intact.</li>
           </ul>
@@ -89,7 +91,7 @@
     </div>
   </main>
   <footer class="wrap">
-    <span>Web3D Kit 1.5 guide</span>
+    <span>Web3D Kit 1.6 guide</span>
     <a href="#top">Back to top</a>
   </footer>
 </body>

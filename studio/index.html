@@ -8,6 +8,7 @@
   <meta name="description" content="Preview a local GLB, tune lighting and camera movement, and download an interactive Three.js site.">
   <link rel="icon" href="../mark.svg">
   <link rel="stylesheet" href="./editor.css">
+  <link rel="stylesheet" href="./hotspots.css">
   <script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/"}}</script>
   <script type="module" src="./editor.mjs"></script>
 </head>
@@ -83,6 +84,26 @@
               <option value="1.5">1.5×</option>
               <option value="2">2×</option>
             </select></label>
+          </div>
+        </section>
+        <section id="hotspot-panel" aria-labelledby="hotspot-heading">
+          <div class="line">
+            <h3 id="hotspot-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg>Hotspots</h3>
+            <span id="hotspot-count" aria-live="polite"></span>
+            <button type="button" id="add-hotspot" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add hotspot
+            </button>
+          </div>
+          <p id="hotspot-guide" hidden>Choose a point on the model or press Enter to mark the center. Press Esc or Add hotspot to cancel.</p>
+          <div id="hotspot-editor" hidden>
+            <div class="line">
+              <select id="hotspot-select" aria-label="Selected hotspot"></select>
+              <button type="button" id="delete-hotspot" aria-label="Delete hotspot" title="Delete hotspot">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+              </button>
+            </div>
+            <label>Title<input id="hotspot-title" type="text" maxlength="80" dir="auto" autocomplete="off"></label>
+            <label>Description<textarea id="hotspot-text" rows="2" maxlength="360" dir="auto"></textarea></label>
           </div>
         </section>
         <section>

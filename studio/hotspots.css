@@ -1,0 +1,160 @@
+.hotspots {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	pointer-events: none;
+	overflow: clip;
+}
+canvas:is([hidden], [inert]) + .hotspots,
+.hotspots [hidden] {
+	display: none;
+}
+.hotspots button {
+	pointer-events: auto;
+	font: inherit;
+	cursor: pointer;
+	border-radius: 50%;
+	padding: 0;
+}
+.hotspots .hotspot {
+	position: absolute;
+	top: 0;
+	left: 0;
+	translate: -50% -50%;
+	width: 32px;
+	height: 32px;
+	min-height: 0;
+	font-size: 14px;
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	background: #fff;
+	border: 2px solid white;
+	color: #162238;
+	box-shadow: 0 2px 8px #111b3066;
+	/* The projection must follow the model without easing between frames. */
+	transition: none;
+}
+.hotspot::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+	border-radius: 50%;
+}
+.hotspots .hotspot:is(:hover, :focus-visible, [aria-expanded="true"]) {
+	background: var(--blue, #ff824f);
+	color: #181815;
+	z-index: 1;
+}
+.workspace
+	.hotspots
+	.hotspot:is(:hover, :focus-visible, [aria-expanded="true"]) {
+	color: white;
+}
+.hotspot-card {
+	--safe: 0.5rem;
+	--offset: clamp(0.5rem, var(--anchor) + 25px, 100% - var(--safe) - 6rem);
+	position: absolute;
+	z-index: 2;
+	top: var(--offset);
+	left: clamp(0.5rem, var(--x) - 8rem, 100% - 16.5rem);
+	width: min(16rem, 100% - 1rem);
+	max-height: calc(100% - var(--offset) - var(--safe));
+	display: flex;
+
+	border-radius: 16px;
+	color: #162238;
+	background: #fff;
+	box-shadow: 0 5px 20px #111b3033;
+	pointer-events: auto;
+	font-size: 0.95rem;
+	line-height: 1.45;
+}
+.hotspot-card[data-above] {
+	top: auto;
+	bottom: var(--offset);
+}
+.hotspot-card > div {
+	flex: 1;
+	min-width: 0;
+
+	overflow: auto;
+	overscroll-behavior: contain;
+	overflow-wrap: anywhere;
+	padding: 14px 0 14px 16px;
+	scrollbar-width: thin;
+}
+.hotspot-card > div:focus-visible {
+	outline: 2px solid #162238;
+	outline-offset: -4px;
+	box-shadow: none;
+	border-radius: 14px;
+}
+.hotspot-card strong {
+	font-weight: 650;
+}
+.hotspot-card p:not(:empty) {
+	margin: 4px 0 0;
+	white-space: pre-wrap;
+	color: #485971;
+}
+.hotspot-card button {
+	position: relative;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	margin-top: 2px;
+	background: none;
+	border: 0;
+	color: inherit;
+}
+.hotspot-card button::before,
+.hotspot-card button::after {
+	content: "";
+	position: absolute;
+	top: 21px;
+	left: 14px;
+	width: 16px;
+	height: 2px;
+	background: currentColor;
+	transform: rotate(45deg);
+}
+.hotspot-card button::after {
+	transform: rotate(-45deg);
+}
+.hotspot-card button:hover {
+	background: #edf2f8;
+}
+.hotspots button:focus-visible {
+	outline: 2px solid #162238;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px white;
+}
+
+/* The simulated phone can be narrower than a readable caption. */
+body[data-mobile] .workspace .hotspots {
+	overflow: visible;
+}
+body[data-mobile] .workspace .hotspot-card {
+	width: min(16rem, 100cqw - 1rem);
+	left: 50%;
+	translate: -50% 0;
+}
+@media (min-width: 816px) {
+	body:not([data-mobile]) .workspace .hotspot-card {
+		--safe: min(5rem, 20%);
+	}
+}
+@media (forced-colors: active) {
+	.hotspot-card,
+	.hotspots .hotspot {
+		border: 2px solid ButtonText;
+	}
+	.hotspot[aria-expanded="true"] {
+		outline: 2px solid Highlight;
+	}
+	.hotspot-card button::before,
+	.hotspot-card button::after {
+		background: ButtonText;
+	}
+}

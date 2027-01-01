@@ -25,6 +25,8 @@ export const sources = [
 	"studio/editor.css",
 	"studio/editor.mjs",
 	"studio/engine.mjs",
+	"studio/hotspots.mjs",
+	"studio/hotspots.css",
 	"studio/export.mjs",
 	"studio/index.html",
 	"studio/validate.mjs",
@@ -67,6 +69,7 @@ export const sources = [
 	"showcase.spec.cjs",
 	"web3d.spec.cjs",
 	"studio.spec.cjs",
+	"hotspots.spec.cjs",
 	"gallery.spec.cjs",
 	"learn.spec.cjs",
 ];

@@ -1,3 +1,5 @@
+import { createHotspots, MAX_HOTSPOTS, validateHotspots } from "./hotspots.mjs";
+
 const byId = (id) => document.getElementById(id);
 const { body } = document;
 const canvas = document.querySelector("canvas");
@@ -5,6 +7,10 @@ const status = byId("status");
 const title = byId("title");
 const metrics = byId("metrics");
 const play = byId("play");
+const addPin = byId("add-hotspot");
+const pinList = byId("hotspot-select");
+const pinTitle = byId("hotspot-title");
+const pinText = byId("hotspot-text");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const input = byId("file");
 const fileLimit = 32 * 1024 * 1024;
@@ -150,7 +156,119 @@ function apply(values) {
 	sync(viewer.get());
 }
 
+let hotspots = [];
+const pins = createHotspots(canvas, {
+	onOpen(index) {
+		if (viewer.get().spin) apply({ spin: false });
+		selectPin(index);
+	},
+});
+
+function selectPin(index) {
+	pinList.selectedIndex = index;
+	pinTitle.value = hotspots[index].title;
+	pinText.value = hotspots[index].text;
+}
+
+function refreshPins(index = 0) {
+	pins.set(hotspots);
+	pinList.replaceChildren(
+		...hotspots.map((item, i) => new Option(`${i + 1}. ${item.title}`, i)),
+	);
+	byId("hotspot-editor").hidden = !hotspots.length;
+	byId("hotspot-count").textContent = `${hotspots.length}/${MAX_HOTSPOTS}`;
+	addPin.disabled = hotspots.length >= MAX_HOTSPOTS;
+	if (hotspots.length) selectPin(index);
+	else pinTitle.value = pinText.value = "";
+}
+
+function setPlacement(active) {
+	body.toggleAttribute("data-placing", active);
+	addPin.setAttribute("aria-pressed", String(active));
+	byId("hotspot-guide").hidden = !active;
+	if (active) {
+		pins.close();
+		apply({ spin: false, playing: false });
+		canvas.setAttribute("aria-describedby", "hotspot-guide");
+		canvas.focus({ preventScroll: true });
+	} else canvas.removeAttribute("aria-describedby");
+}
+
+function placePin(x, y) {
+	const point = viewer.pick(x, y);
+	if (!point) {
+		notify("No surface here. Choose a point on the model.");
+		return;
+	}
+	const index = hotspots.length;
+	try {
+		hotspots = validateHotspots([
+			...hotspots,
+			{ point, title: `Hotspot ${index + 1}`, text: "" },
+		]);
+	} catch (error) {
+		notify(error.message);
+		return;
+	}
+	setPlacement(false);
+	notify("");
+	refreshPins(index);
+	pins.open(index);
+	pinTitle.focus();
+	pinTitle.select();
+}
+
+addPin.onclick = () => setPlacement(!body.hasAttribute("data-placing"));
+let press;
+canvas.onpointerdown = (event) => {
+	if (event.isPrimary) press = event;
+};
+canvas.onclick = ({ clientX, clientY }) => {
+	if (!body.hasAttribute("data-placing") || !press) return;
+	// A drag that orbits the model can still end in a click.
+	if (Math.hypot(clientX - press.clientX, clientY - press.clientY) < 6)
+		placePin(clientX, clientY);
+};
+document.addEventListener("keydown", (event) => {
+	if (!body.hasAttribute("data-placing")) return;
+	if (event.key === "Escape") {
+		setPlacement(false);
+		addPin.focus();
+	} else if (event.target === canvas && event.key === "Enter") {
+		event.preventDefault();
+		const rect = canvas.getBoundingClientRect();
+		placePin(rect.left + rect.width / 2, rect.top + rect.height / 2);
+	}
+});
+pinList.onchange = () => {
+	setPlacement(false);
+	selectPin(pinList.selectedIndex);
+	pins.close();
+	if (!pins.open(pinList.selectedIndex))
+		notify("This hotspot is out of view. Rotate the model to see it.");
+};
+pinTitle.oninput = pinText.oninput = () => {
+	const index = pinList.selectedIndex;
+	const item = hotspots[index];
+	item.title = pinTitle.value.trim() || `Hotspot ${index + 1}`;
+	item.text = pinText.value;
+	pinList.options[index].text = `${index + 1}. ${item.title}`;
+	pins.set(hotspots);
+};
+pinTitle.onblur = () => {
+	if (hotspots.length) pinTitle.value = hotspots[pinList.selectedIndex].title;
+};
+byId("delete-hotspot").onclick = () => {
+	setPlacement(false);
+	const index = pinList.selectedIndex;
+	hotspots.splice(index, 1);
+	refreshPins(Math.min(index, hotspots.length - 1));
+	(hotspots.length ? pinList : addPin).focus();
+	notify("Hotspot deleted.");
+};
+
 byId("controls").oninput = ({ target }) => {
+	if (target.closest("#hotspot-editor")) return;
 	const { id, type } = target;
 	let value = target.value;
 	if (type === "checkbox") value = target.checked;
@@ -162,6 +280,8 @@ byId("controls").oninput = ({ target }) => {
 };
 play.onclick = () => apply({ playing: !viewer.get().playing });
 byId("reset").onclick = () => {
+	setPlacement(false);
+	pins.close();
 	window.scrollTo(0, 0);
 	apply(initial);
 	viewer.rewind();
@@ -196,7 +316,12 @@ async function loadModel(file, template) {
 		if (!file && !model.ok)
 			throw new Error("Sample unavailable. Import your own GLB.");
 		const buffer = await model.arrayBuffer();
+		const nextPins = validateHotspots(template?.hotspots);
 		const stats = await viewer.load(buffer);
+		setPlacement(false);
+		pins.close();
+		hotspots = nextPins;
+		refreshPins();
 		const clips = viewer.clips();
 		byId("clip").replaceChildren(
 			...clips.map((name, i) => new Option(name, i)),
@@ -260,6 +385,7 @@ byId("export").onclick = async () => {
 			source,
 			viewer.get(),
 			title.value.trim() || defaultTitle,
+			hotspots,
 		);
 		busy = false;
 		notify("ZIP ready. See the included instructions to run your site.");
@@ -273,6 +399,7 @@ byId("export").onclick = async () => {
 
 canvas.addEventListener("webglcontextlost", (event) => {
 	event.preventDefault();
+	setPlacement(false);
 	lost = true;
 	updateControls();
 	notify("3D paused. Waiting for WebGL to recover.", true);
@@ -298,6 +425,7 @@ async function start() {
 	sync(defaults);
 	viewer = createViewer(canvas, {
 		homeView: () => initial,
+		onRender: pins.update,
 		onChange: sync,
 		onStats: ({ fps }) => {
 			if (byId("spin").checked && !reduced.matches)
@@ -311,7 +439,10 @@ async function start() {
 	});
 	await loadModel(null, template);
 	window.addEventListener("pagehide", (event) => {
-		if (!event.persisted) viewer.dispose();
+		if (!event.persisted) {
+			pins.dispose();
+			viewer.dispose();
+		}
 	});
 }
 

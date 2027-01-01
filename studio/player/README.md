@@ -19,6 +19,7 @@ Open [the local player](http://127.0.0.1:8000/). A WebGL 2 browser and an HTTP o
 - For animated models, choose a clip and speed, then press Play or Pause. Playback is independent of camera rotation.
 - Reset view or Home on the model restores the saved view and starts the saved clip at its first frame, paused or playing as exported.
 - Reduced motion disables automatic rotation, scroll animation and clip autoplay. Enabling it pauses playback. You can still press Play.
+- Select a numbered hotspot to read its caption and stop camera rotation. Press Escape, select the same number or use Close hotspot to dismiss it. Markers behind the model are hidden.
 
 ## Publish or embed
 
@@ -27,6 +28,8 @@ Everything in this folder, including the original `model.glb` and its metadata, 
 Use a static host that serves `.mjs` and `.js` as JavaScript. Preserve the directory layout. Set the canonical URL in `index.html` when the final public address is known. The page title and heading can be edited there. Edit `settings.json` to change the initial view. The optional `lightPreset` number selects default lighting (0), soft fill (1) or rim lighting (2).
 
 For animated models, `clip` is the zero-based index in the clip menu, `playing` enables autoplay and `speed` is a multiplier from 0.25 to 2. Older settings default to the first clip, paused at normal speed.
+
+Captions and positions are stored in `settings.json` under `hotspots`. The player displays them in read-only mode. To reposition them, edit the model in Studio and export again. A marker stays at its saved position even when a part moves.
 
 To embed the website under `/product/`, put the complete folder there and add the following HTML to the parent page. Replace the iframe title with a specific description of your product.
 

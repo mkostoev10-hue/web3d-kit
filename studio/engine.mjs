@@ -273,6 +273,8 @@ function prepare({ scene, scenes, parser, animations }) {
 		pivot,
 		half,
 		arrange,
+		meshes,
+		skinned: meshes.filter((mesh) => mesh.isSkinnedMesh),
 		mixer,
 		names,
 		select(index) {
@@ -329,7 +331,7 @@ function floorShadow() {
 
 export function createViewer(
 	canvas,
-	{ onChange, onError, onStats, homeView } = {},
+	{ onChange, onError, onStats, onRender, homeView } = {},
 ) {
 	const gl = canvas.getContext("webgl2", { antialias: true });
 	if (!gl) throw new Error("WebGL 2 is required for this viewer.");
@@ -366,6 +368,70 @@ export function createViewer(
 		last = 0,
 		sample = 0,
 		frames = 0;
+
+	const raycaster = new T.Raycaster();
+	const ndc = new T.Vector3();
+	const forward = new T.Vector3();
+	const world = new T.Vector3();
+	let boundsDirty = false;
+
+	function surface(maxDistance = Infinity) {
+		// Three caches skin bounds across poses. Refresh only for the first ray of a frame.
+		if (boundsDirty) {
+			for (const mesh of active.skinned) {
+				mesh.boundingBox = null;
+				mesh.computeBoundingSphere();
+			}
+			boundsDirty = false;
+		}
+		raycaster.setFromCamera(ndc, camera);
+		// Near and far are plane depths, while ray distances are measured along the ray.
+		const cosine = raycaster.ray.direction.dot(
+			camera.getWorldDirection(forward),
+		);
+		raycaster.near = camera.near / cosine;
+		raycaster.far = Math.min(camera.far / cosine, maxDistance);
+		return raycaster.intersectObjects(active.meshes, false)[0];
+	}
+
+	function pick(clientX, clientY) {
+		if (
+			!active ||
+			lost ||
+			gl.isContextLost() ||
+			!Number.isFinite(clientX) ||
+			!Number.isFinite(clientY)
+		)
+			return null;
+		const rect = canvas.getBoundingClientRect();
+		const x = (clientX - rect.left - canvas.clientLeft) / canvas.clientWidth;
+		const y = (clientY - rect.top - canvas.clientTop) / canvas.clientHeight;
+		if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+		ndc.set(x * 2 - 1, 1 - y * 2, 0);
+		const hit = surface();
+		return hit ? active.pivot.worldToLocal(hit.point).toArray() : null;
+	}
+
+	function project(point) {
+		if (
+			!active ||
+			lost ||
+			!Array.isArray(point) ||
+			point.length !== 3 ||
+			!point.every(Number.isFinite)
+		)
+			return null;
+		world.fromArray(point).applyMatrix4(active.pivot.matrixWorld);
+		ndc.copy(world).project(camera);
+		const { x, y, z } = ndc;
+		if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) <= 1)) return null;
+		// Leave a small gap at the pinned surface in the normalized scene.
+		if (surface(world.distanceTo(camera.position) - 0.0001)) return null;
+		return {
+			x: ((x + 1) * canvas.clientWidth) / 2,
+			y: ((1 - y) * canvas.clientHeight) / 2,
+		};
+	}
 
 	function draw(moving = false) {
 		const w = canvas.clientWidth,
@@ -410,6 +476,8 @@ export function createViewer(
 		camera.lookAt(0, 0, 0);
 		camera.updateProjectionMatrix();
 		renderer.render(scene, camera);
+		boundsDirty = true;
+		onRender?.(project);
 	}
 
 	function schedule() {
@@ -670,6 +738,7 @@ export function createViewer(
 
 	return {
 		set,
+		pick,
 		get: () => ({ ...settings }),
 		clips: () => active?.names.slice() ?? [],
 		rewind() {

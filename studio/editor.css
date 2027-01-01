@@ -59,7 +59,8 @@ svg {
 a,
 button,
 input,
-select {
+select,
+textarea {
 	color: inherit;
 	font: inherit;
 }
@@ -330,6 +331,24 @@ body[data-mobile] canvas {
 body[data-ready] canvas:active {
 	cursor: grabbing;
 }
+body[data-placing] .workspace canvas {
+	cursor: crosshair;
+}
+body[data-placing] .hotspots {
+	visibility: hidden;
+}
+body[data-placing] .viewport:has(canvas:focus-visible)::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	width: 10px;
+	height: 10px;
+	border: 2px solid white;
+	outline: 2px solid var(--blue);
+	border-radius: 50%;
+	pointer-events: none;
+}
 #status {
 	position: absolute;
 	bottom: 20%;
@@ -477,9 +496,11 @@ h3 + div {
 	margin-block: 4px;
 	font-size: 14px;
 }
-.playback select {
+.playback select,
+#hotspot-editor :is(select, input, textarea) {
 	display: block;
 	width: 100%;
+	min-width: 0;
 	min-height: 40px;
 	margin-top: 4px;
 	padding-inline: 8px;
@@ -487,6 +508,51 @@ h3 + div {
 	border-radius: 9px;
 	background: #ffffffa8;
 	text-overflow: ellipsis;
+}
+#add-hotspot {
+	color: #0959bd;
+	background: #ffffffa8;
+	transition-property: transform;
+	font-size: 13px;
+	padding-inline: 12px;
+	gap: 4px;
+}
+#add-hotspot svg {
+	width: 16px;
+}
+#add-hotspot[aria-pressed="true"] {
+	background: var(--blue);
+	color: white;
+}
+#hotspot-count,
+#hotspot-guide {
+	font-size: 13px;
+	color: var(--muted);
+}
+#hotspot-count {
+	margin-right: auto;
+	font-variant-numeric: tabular-nums;
+}
+#hotspot-guide {
+	margin-block: 4px;
+}
+#hotspot-editor:not([hidden]) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	margin-block: 6px;
+	font-size: 14px;
+}
+#hotspot-editor select {
+	margin: 0;
+}
+#hotspot-editor textarea {
+	padding-block: 8px;
+	resize: vertical;
+}
+#delete-hotspot {
+	color: #922a29;
+	flex: 0 0 40px;
 }
 .line:has(input[type="range"]) {
 	display: grid;
@@ -659,6 +725,9 @@ input[type="checkbox"]:checked::after {
 	#import:enabled:hover,
 	#gallery:hover,
 	#rotor:hover,
+	#add-hotspot:enabled[aria-pressed="false"]:hover,
+	#delete-hotspot:enabled:hover,
+	#hotspot-editor :is(input, select, textarea):hover,
 	.playback select:enabled:hover,
 	#reset:enabled:hover,
 	.devices button[aria-pressed="false"]:hover {
@@ -803,6 +872,8 @@ input[type="checkbox"]:checked::after {
 	}
 	.presets button,
 	#play,
+	#hotspot-panel button,
+	#hotspot-editor :is(select, input, textarea),
 	.playback select {
 		min-height: 44px;
 	}

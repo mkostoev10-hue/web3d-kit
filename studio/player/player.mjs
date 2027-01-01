@@ -10,6 +10,7 @@ const angle = document.querySelector("#angle");
 const degrees = document.querySelector("#degrees");
 const retry = document.querySelector("#retry");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let dispose;
 
 function theme(color) {
 	if (!/^#[\da-f]{6}$/i.test(color)) return;
@@ -36,6 +37,7 @@ async function local(path) {
 }
 
 function unavailable() {
+	dispose?.();
 	delete document.body.dataset.ready;
 	delete document.body.dataset.scroll;
 	controls.disabled = true;
@@ -48,12 +50,29 @@ function unavailable() {
 }
 
 async function start() {
-	const [{ createViewer }, settings, buffer] = await Promise.all([
-		import("./engine.mjs"),
-		local("./settings.json").then((response) => response.json()),
-		local("./model.glb").then((response) => response.arrayBuffer()),
-	]);
-	const viewer = createViewer(canvas, { onChange: sync, onError: unavailable });
+	const [{ createViewer }, { createHotspots }, settings, buffer] =
+		await Promise.all([
+			import("./engine.mjs"),
+			import("./hotspots.mjs"),
+			local("./settings.json").then((response) => response.json()),
+			local("./model.glb").then((response) => response.arrayBuffer()),
+		]);
+	let viewer;
+	const pins = createHotspots(canvas, {
+		onOpen() {
+			if (viewer.get().spin) change({ spin: false });
+		},
+	});
+	dispose = () => {
+		motion.removeEventListener("change", sync);
+		pins.dispose();
+		viewer?.dispose();
+	};
+	viewer = createViewer(canvas, {
+		onChange: sync,
+		onError: unavailable,
+		onRender: pins.update,
+	});
 	function sync() {
 		const state = viewer.get();
 		if (!panel.hidden) {
@@ -75,10 +94,12 @@ async function start() {
 	}
 
 	function change(patch) {
+		if (patch.spin || patch.playing) pins.close();
 		viewer.set(patch);
 		sync();
 	}
 
+	pins.set(settings.hotspots);
 	await viewer.load(buffer);
 	const clips = viewer.clips();
 	for (const [index, name] of clips.entries())
@@ -104,6 +125,7 @@ async function start() {
 		change({ zoom: Math.max(0.5, viewer.get().zoom - 0.2) });
 	function reset() {
 		window.scrollTo(0, 0);
+		pins.close();
 		restore();
 		viewer.rewind();
 	}
@@ -114,7 +136,7 @@ async function start() {
 	});
 	motion.addEventListener("change", sync);
 	window.addEventListener("pagehide", (event) => {
-		if (!event.persisted) viewer.dispose();
+		if (!event.persisted) dispose();
 	});
 	canvas.inert = false;
 	hint.hidden = false;

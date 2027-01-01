@@ -495,6 +495,8 @@ test("a local animated GLB keeps its selected clip and speed in the ZIP and resp
 }) => {
 	test.setTimeout(90000);
 	await observeScene(page);
+	const now = Date.now();
+	await page.clock.install({ time: now });
 	const errors = [];
 	page.on("pageerror", (e) => errors.push(e.message));
 	page.on("console", (m) => {
@@ -515,6 +517,9 @@ test("a local animated GLB keeps its selected clip and speed in the ZIP and resp
 		timeout: 15000,
 	});
 	await expectAnimation(page, 0, 1, false);
+	// Render only the frames we measure. The editor still exports a playing
+	// clip, without queuing WebGL frames during ZIP download and navigation.
+	await page.clock.pauseAt(now + 60000);
 	const clip = page.locator("#clip");
 	const speed = page.locator("#speed");
 	const play = page.locator("#play");
@@ -525,7 +530,8 @@ test("a local animated GLB keeps its selected clip and speed in the ZIP and resp
 	await clip.selectOption("1");
 	await speed.selectOption("1.5");
 	await play.press("Enter");
-	await expect.poll(hub).not.toBe(rest);
+	await page.clock.runFor(80);
+	expect(await hub()).not.toBe(rest);
 	const files = await exportSite(page);
 	expect(Buffer.from(files["model.glb"]).equals(rotor)).toBe(true);
 	expect(
@@ -537,11 +543,13 @@ test("a local animated GLB keeps its selected clip and speed in the ZIP and resp
 		await expect(ready).toBeVisible({ timeout: 15000 });
 		await expectAnimation(page, 1, 1.5, true);
 		const started = await hub();
-		await expect.poll(hub).not.toBe(started);
+		await page.clock.runFor(80);
+		expect(await hub()).not.toBe(started);
 		await play.press("Space");
 		const paused = await hub();
 		await speed.selectOption("0.25");
 		await expectAnimation(page, 1, 0.25, false);
+		await page.clock.runFor(80);
 		expect(await hub()).toBe(paused);
 		await clip.selectOption("0");
 		await expect.poll(hub).toBeCloseTo(rest);
@@ -553,7 +561,10 @@ test("a local animated GLB keeps its selected clip and speed in the ZIP and resp
 		await page.reload();
 		await expect(ready).toBeVisible({ timeout: 15000 });
 		await expectAnimation(page, 1, 1.5, false);
+		await page.clock.runFor(80);
 		expect(await hub()).toBeCloseTo(rest);
+		// Also exercise user-initiated playback against the running browser clock.
+		await page.clock.resume();
 		await play.press("Enter");
 		await expect(play).toHaveAccessibleName(/^Pause/i);
 		await expect.poll(hub).not.toBe(rest);

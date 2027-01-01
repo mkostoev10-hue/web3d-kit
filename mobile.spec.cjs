@@ -52,19 +52,30 @@ test.describe("high-density touch screen", () => {
 	test("orbit renders fewer pixels and restores full detail at rest", async ({
 		page,
 	}) => {
+		const now = Date.now();
+		await page.clock.install({ time: now });
+		await page.emulateMedia({ reducedMotion: "no-preference" });
 		await page.goto("gallery/?model=headphones");
 		await expect(page.locator("body[data-ready]")).toBeVisible({
 			timeout: 15000,
 		});
 		const canvas = page.locator("canvas");
+		await expect(canvas).toBeInViewport();
 		const width = () => canvas.evaluate((el) => el.width);
 		const full = await canvas.evaluate((el) => el.clientWidth * 2);
 		await expect.poll(width).toBe(full);
 		const spin = page.locator("#spin");
+		// Sample the backing buffer after the requested render, not mid-transition.
+		await page.clock.pauseAt(now + 60000);
 		await spin.tap();
+		await expect(spin).toHaveAttribute("aria-pressed", "true");
+		await page.clock.runFor(64);
 		await expect.poll(width).toBeLessThan(full);
 		await spin.tap();
+		await expect(spin).toHaveAttribute("aria-pressed", "false");
+		await page.clock.runFor(64);
 		await expect.poll(width).toBe(full);
+		await page.clock.resume();
 
 		const bounds = await canvas.boundingBox();
 		const y = bounds.y + bounds.height / 2;

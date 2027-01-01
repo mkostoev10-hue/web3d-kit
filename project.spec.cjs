@@ -198,6 +198,8 @@ test("undo and redo restore materials, text edits and hotspots and discard obsol
 test("opening an animated project honors reduced motion and preserves clip and speed", async ({
 	page,
 }) => {
+	const now = Date.now();
+	await page.clock.install({ time: now });
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("studio/?model=rotor");
 	const ready = page.locator("body[data-ready]");
@@ -207,10 +209,15 @@ test("opening an animated project honors reduced motion and preserves clip and s
 	await page.locator("#clip").selectOption("1");
 	await page.locator("#speed").selectOption("2");
 	const play = page.locator("#play");
+	// Save a playing clip without drawing continuously during the download.
+	await page.clock.pauseAt(now + 60000);
 	await play.press("Enter");
+	await page.clock.runFor(80);
 	await expect(play).toHaveAccessibleName("Pause");
 	const project = await download(page, "#save-project", /\.web3d$/);
 	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(play).toHaveAccessibleName("Play");
+	await page.clock.resume();
 	await openProject(page, project);
 	await expect(ready).toHaveAttribute("data-source", "project", {
 		timeout: 15000,

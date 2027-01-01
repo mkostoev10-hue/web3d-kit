@@ -2,7 +2,7 @@
 
 [По-русски](#галерея-примеров) · [Studio guide](studio.md) · [Project setup](../README.md)
 
-Open the [gallery](https://mkostoev10-hue.github.io/web3d-kit/gallery/) and pick a thumbnail. To try all eight scenes before deployment, [run the local server](../README.md#run-locally) and open the [local gallery](http://127.0.0.1:4173/web3d-starter/gallery/).
+Open the [gallery](https://mkostoev10-hue.github.io/web3d-kit/gallery/) and pick a thumbnail.
 
 - [Watch](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=watch) — pull the assembly apart with the slider.
 - [Car](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=car) — compare body colors at the same angle.
@@ -10,8 +10,8 @@ Open the [gallery](https://mkostoev10-hue.github.io/web3d-kit/gallery/) and pick
 - [Sneaker](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=sneaker) — compare finishes under the same lighting.
 - [Headphones](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=headphones) — turn on rotation, then drag to inspect the ear cups.
 - [Phone](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=phone) — compare the front and back, then try rotation on scroll.
-- [Turntable](http://127.0.0.1:4173/web3d-starter/gallery/?model=turntable) — separate the record, platter and tonearm.
-- [Speaker](http://127.0.0.1:4173/web3d-starter/gallery/?model=speaker) — compare matte and chrome cabinet finishes.
+- [Turntable](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable) — separate the record, platter and tonearm.
+- [Speaker](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=speaker) — compare matte and chrome cabinet finishes.
 
 **Edit in Studio** opens the original preset. Make the changes you want to keep in Studio, then [download the site](studio.md#first-export). **Download GLB** saves just the original model. The gallery controls stay in the gallery.
 
@@ -19,16 +19,16 @@ To customize the presets in code, start with the [catalog](../studio/catalog.mjs
 
 ## Галерея примеров
 
-Откройте [галерею](https://mkostoev10-hue.github.io/web3d-kit/gallery/) и выберите миниатюру. Для двух новых моделей [запустите проект локально](../README.ru.md#быстрый-запуск) и откройте [галерею](http://127.0.0.1:4173/web3d-starter/gallery/).
+Откройте [галерею](https://mkostoev10-hue.github.io/web3d-kit/gallery/) и выберите миниатюру.
 
-- **Часы** — раздвиньте детали ползунком.
-- **Автомобиль** — сравните цвета кузова с одного ракурса.
-- **Дом** — переключайте точки обзора.
-- **Кроссовок** — сравните отделку при одинаковом освещении.
-- **Наушники** — включите вращение и поверните модель вручную, чтобы рассмотреть чашки.
-- **Телефон** — посмотрите на переднюю и заднюю панели, затем попробуйте вращение при прокрутке.
-- **Проигрыватель Tempo** — раздвиньте пластинку, опорный диск и тонарм.
-- **Колонка Cove** — сравните матовую и хромированную отделку корпуса.
+- [Часы](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=watch) — раздвиньте детали ползунком.
+- [Автомобиль](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=car) — сравните цвета кузова с одного ракурса.
+- [Дом](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=house) — переключайте точки обзора.
+- [Кроссовок](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=sneaker) — сравните отделку при одинаковом освещении.
+- [Наушники](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=headphones) — включите вращение и поверните модель вручную, чтобы рассмотреть чашки.
+- [Телефон](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=phone) — посмотрите на переднюю и заднюю панели, затем попробуйте вращение при прокрутке.
+- [Проигрыватель Tempo](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable) — раздвиньте пластинку, опорный диск и тонарм.
+- [Колонка Cove](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=speaker) — сравните матовую и хромированную отделку корпуса.
 
 **Edit in Studio** открывает модель с исходными настройками. Внесите нужные изменения в Studio и [скачайте сайт](studio.ru.md#первый-экспорт). **Download GLB** сохраняет только исходную модель. Настройки и кнопки галереи в архив не переходят.
 

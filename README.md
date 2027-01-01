@@ -2,16 +2,18 @@
 
 **Turn a Blender model into an interactive product page.** Drop a self-contained GLB into your browser, edit the scene and export a static Three.js site. Your model stays on your device.
 
-**[Live demo](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Open Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Use this template](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [По-русски](README.ru.md)
+**[Live demo](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Open Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Guides](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Use this template](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [По-русски](README.ru.md)
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/desktop.webp">
-  <img src="docs/media/tour.gif" alt="The Kino 35 camera rotates, changes finish and separates into lens groups">
-</picture>
+<a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/tempo.webp">
+    <img src="docs/media/tempo.gif" width="100%" alt="The Tempo turntable rotates as the record, platter, tonearm and base separate">
+  </picture>
+</a>
 
-[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [30-second video](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.3.0)
+[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.4](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.4.0)
 
-**1.4 preview.** [Run this branch locally](#run-locally) to open the [guide](http://127.0.0.1:4173/web3d-starter/learn/), separate the turntable assembly and compare speaker finishes. Studio adds three lighting setups, Matte and Chrome. The public demo still shows the previous release.
+**Try 1.4.** Drag the **Assembly** slider on the [Tempo turntable](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable). Then open the [Cove speaker in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker), compare Matte and Chrome under three lighting setups and export the site with your settings.
 
 ## Export your first site
 
@@ -26,6 +28,10 @@ The ZIP includes your model, settings and viewer. Check the model and its metada
 Pick a scene from the [gallery](https://mkostoev10-hue.github.io/web3d-kit/gallery/). Use **Edit in Studio** to open the original preset, then adjust it before exporting.
 
 <p>
+  <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable"><img src="models/templates/turntable.webp" width="48%" alt="Separate the Tempo turntable"></a>
+  <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=speaker"><img src="models/templates/speaker.webp" width="48%" alt="Change the Cove speaker finish"></a>
+</p>
+<p>
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=watch"><img src="models/templates/watch.webp" width="32%" alt="Separate the layers of the Meridian watch"></a>
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=car"><img src="models/templates/car.webp" width="32%" alt="Change the paint on the Flux coupe"></a>
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=house"><img src="models/templates/house.webp" width="32%" alt="Explore the Terrace house"></a>
@@ -36,18 +42,9 @@ Pick a scene from the [gallery](https://mkostoev10-hue.github.io/web3d-kit/galle
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=phone"><img src="models/templates/phone.webp" width="32%" alt="Inspect the cameras on the Axis phone"></a>
 </p>
 
-These two new 1.4 scenes open in the local gallery after starting the project.
-
-<p>
-  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=turntable"><img src="models/templates/turntable.webp" width="48%" alt="Separate the Tempo turntable in the local gallery"></a>
-  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=speaker"><img src="models/templates/speaker.webp" width="48%" alt="Change the Cove speaker finish in the local gallery"></a>
-</p>
-
 [Gallery guide](docs/gallery.md) · [Studio guide](docs/studio.md) · [Desktop preview](docs/media/studio.webp) · [Phone preview](docs/media/studio-mobile.webp)
 
 ## Run locally
-
-For the 1.4 preview, choose **Code → Download ZIP** on this branch and extract the archive. The clone command below fetches the default branch.
 
 Install [Node.js](https://nodejs.org/) 22 or newer with npm. If you already have the source, open the project folder and start at `npm ci`.
 
@@ -83,7 +80,7 @@ The [local CLI](packages/create-web3d-kit/README.md) also runs from the packaged
 - **Try three finishes.** Switch between silver, graphite and tangerine. Watch the studio reflections move over the metal and coated glass.
 - **See the assembly.** Scroll between the body, optics and separated lens groups. Reduced motion switches directly between views. A still image and text remain available without WebGL 2.
 
-[Mobile screenshot](docs/media/mobile.webp) · [Exploded view](docs/media/assembly.webp)
+[Mobile screenshot](docs/media/mobile.webp) · [Exploded view](docs/media/assembly.webp) · [Camera in motion](docs/media/tour.gif)
 
 ## Choose a starting point
 

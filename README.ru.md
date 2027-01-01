@@ -2,16 +2,18 @@
 
 **Создайте интерактивную страницу товара из модели Blender.** Перетащите автономный GLB в браузер, настройте сцену и скачайте готовый сайт на Three.js. Модель остаётся на вашем устройстве.
 
-**[Открыть демо](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Открыть Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Использовать шаблон](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [English](README.md)
+**[Открыть демо](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Открыть Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Руководство](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Использовать шаблон](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [English](README.md)
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/desktop.webp">
-  <img src="docs/media/tour.gif" alt="Камера Kino 35 вращается, меняет цвет корпуса, затем объектив разделяется на секции">
-</picture>
+<a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/tempo.webp">
+    <img src="docs/media/tempo.gif" width="100%" alt="Проигрыватель Tempo поворачивается и разделяется на пластинку, диск, тонарм и основание">
+  </picture>
+</a>
 
-[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Видео за 30 секунд](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.3.0)
+[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.4](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.4.0)
 
-**Предпросмотр 1.4.** [Запустите эту ветку локально](#быстрый-запуск), чтобы открыть [руководство](http://127.0.0.1:4173/web3d-starter/learn/), разобрать проигрыватель и сравнить отделку колонки. В Studio доступны три схемы света, матовое покрытие и хром. Публичное демо пока показывает предыдущий релиз.
+**Попробуйте в 1.4.** Потяните ползунок **Assembly** у [проигрывателя Tempo](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable). Затем откройте [колонку Cove в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker), сравните матовое покрытие с хромом при трёх схемах освещения и скачайте сайт со своими настройками.
 
 ## Первый экспорт
 
@@ -26,6 +28,10 @@
 Выберите сцену в [галерее](https://mkostoev10-hue.github.io/web3d-kit/gallery/). Нажмите **Edit in Studio**, чтобы открыть исходную версию сцены и настроить её перед экспортом.
 
 <p>
+  <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable"><img src="models/templates/turntable.webp" width="48%" alt="Разобрать проигрыватель Tempo"></a>
+  <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=speaker"><img src="models/templates/speaker.webp" width="48%" alt="Изменить отделку колонки Cove"></a>
+</p>
+<p>
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=watch"><img src="models/templates/watch.webp" width="32%" alt="Разобрать часы Meridian по слоям"></a>
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=car"><img src="models/templates/car.webp" width="32%" alt="Изменить цвет купе Flux"></a>
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=house"><img src="models/templates/house.webp" width="32%" alt="Осмотреть дом Terrace"></a>
@@ -36,18 +42,9 @@
   <a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=phone"><img src="models/templates/phone.webp" width="32%" alt="Рассмотреть камеры телефона Axis"></a>
 </p>
 
-Новые модели 1.4 открываются в локальной галерее после запуска проекта.
-
-<p>
-  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=turntable"><img src="models/templates/turntable.webp" width="48%" alt="Разобрать проигрыватель Tempo в локальной галерее"></a>
-  <a href="http://127.0.0.1:4173/web3d-starter/gallery/?model=speaker"><img src="models/templates/speaker.webp" width="48%" alt="Изменить отделку колонки Cove в локальной галерее"></a>
-</p>
-
 [Руководство по галерее](docs/gallery.md) · [Инструкция по Studio](docs/studio.ru.md) · [На компьютере](docs/media/studio.webp) · [На телефоне](docs/media/studio-mobile.webp)
 
 ## Быстрый запуск
-
-Для 1.4 скачайте **Code → Download ZIP** с этой ветки и распакуйте архив. Команда клонирования ниже загружает основную ветку.
 
 Установите [Node.js](https://nodejs.org/) версии 22 или новее вместе с npm. Если исходники уже скачаны, откройте их папку в терминале и начните с `npm ci`.
 
@@ -83,7 +80,7 @@ npm run glb -- optimize models/kino.glb models/kino-small.glb
 - **Измените отделку.** Сравните серебристый, графитовый и оранжевый корпус. При повороте заметно, как студийный свет отражается в металле и стекле.
 - **Рассмотрите объектив.** Прокрутка раздвигает три секции вдоль оптической оси. При включённом уменьшении движения виды переключаются сразу. Без WebGL 2 доступны снимок и текст.
 
-[Мобильный экран](docs/media/mobile.webp) · [Разборка объектива](docs/media/assembly.webp)
+[Мобильный экран](docs/media/mobile.webp) · [Разборка объектива](docs/media/assembly.webp) · [Камера в движении](docs/media/tour.gif)
 
 ## С чего начать свой сайт
 

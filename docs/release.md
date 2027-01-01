@@ -30,7 +30,7 @@ The [checks workflow](../.github/workflows/checks.yml) has read-only repository 
 
 **Description**
 
-Build interactive 3D product pages with Three.js, GSAP and Blender. Includes a GLB viewer, an exploded camera demo and cross-browser WebGL tests.
+Build interactive 3D product pages from Blender models. Edit eight Three.js scenes in your browser, export a static site or embed the viewer in React, Next.js and Vue.
 
 **Topics**
 

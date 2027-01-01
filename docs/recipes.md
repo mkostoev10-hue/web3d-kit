@@ -50,3 +50,7 @@ view.onchange = () => {
 ```
 
 Select Top, change the rotation, then choose Studio. The model stays centered and keeps the selected rotation. For assembly motion and surface finishes, see the [scene guide](guide.md).
+
+## Embed a Studio export in Vue 3
+
+[Use the Vue 3 + Vite recipe](../integrations/vue/README.md) to embed a downloaded product viewer in an existing app without bundling Three.js in the parent.

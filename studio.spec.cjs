@@ -260,7 +260,12 @@ test("Studio presets preserve the view and leave unmarked materials intact", asy
 			.locator("aside")
 			.evaluate((panel) => panel.scrollWidth <= panel.clientWidth),
 	).toBe(true);
-	await page.locator("#file").setInputFiles("fixtures/cube.glb");
+	// WebKit on Windows can lose a path-backed File before arrayBuffer() reads it.
+	await page.locator("#file").setInputFiles({
+		name: "cube.glb",
+		mimeType: "model/gltf-binary",
+		buffer: await readFile("fixtures/cube.glb"),
+	});
 	await expect(page.locator("body[data-ready]")).toHaveAttribute(
 		"data-source",
 		"local",

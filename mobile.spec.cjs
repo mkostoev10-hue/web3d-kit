@@ -4,11 +4,21 @@ const { test, expect } = require("@playwright/test");
 test("vertical swipes preserve orbit and rotating a phone preserves the chapter", async ({
 	page,
 }) => {
+	// Count real WebGL frames, including redraws with an unchanged camera.
+	await page.addInitScript(() => {
+		window.__THREE_DEVTOOLS__ = new EventTarget();
+		window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+			if (detail.isWebGLRenderer) window.kinoRenderer = detail;
+		});
+	});
+	const frame = () =>
+		page.evaluate(() => window.kinoRenderer.info.render.frame);
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("./");
 	await expect(page.locator("[data-ready]")).toBeVisible({ timeout: 15000 });
 	const canvas = page.locator("canvas");
 	const initial = await canvas.screenshot();
+	const initialFrame = await frame();
 	const cdp = await page.context().newCDPSession(page);
 	const touch = (type, y) =>
 		cdp.send("Input.dispatchTouchEvent", {
@@ -20,9 +30,11 @@ test("vertical swipes preserve orbit and rotating a phone preserves the chapter"
 	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 	await expect(page.locator("h1")).toHaveText("Kino 35");
 	expect((await canvas.screenshot()).equals(initial)).toBe(true);
+	expect(await frame()).toBe(initialFrame);
 	await touch("touchEnd");
 	await page.locator('nav [href="#lens"]').tap();
 	await expect(page.locator("h1")).toHaveText("35 mm");
+	await expect.poll(frame).toBeGreaterThan(initialFrame);
 	await page.setViewportSize({ width: 568, height: 320 });
 	await expect(page.locator(".tools")).toBeInViewport({ ratio: 1 });
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(320);

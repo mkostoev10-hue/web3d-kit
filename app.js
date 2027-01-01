@@ -39,7 +39,7 @@ function requestDraw() {
 }
 let chapterHeight = view.offsetHeight;
 let position = 0;
-function update() {
+function update(event) {
 	const height = view.offsetHeight;
 	if (height !== chapterHeight) {
 		chapterHeight = height;
@@ -65,7 +65,10 @@ function update() {
 		});
 	}
 	$(".track span").style.transform = `scaleX(${(1 + step) / 3})`;
-	state.step = reduced.matches ? index : step;
+	const nextStep = reduced.matches ? index : step;
+	// Reduced motion holds the same pose within a chapter. Resize still needs a draw.
+	if (event?.type === "scroll" && nextStep === state.step) return;
+	state.step = nextStep;
 	requestDraw();
 }
 const limit = (value, min, max) => Math.max(min, Math.min(max, value));

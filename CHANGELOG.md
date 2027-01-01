@@ -8,6 +8,7 @@
 - The new [documentation site](https://mkostoev10-hue.github.io/web3d-kit/learn/) covers Studio, hosting, Blender and framework examples. Thanks to [@lowlevelbtw](https://github.com/lowlevelbtw) for the [Vue 3 and Vite guide](integrations/vue/README.md).
 - The offline [project generator](packages/create-web3d-kit/README.md) includes the documentation and all eight scenes. Packaging checks the starter versions and license before creating the archive.
 - Fixed local imports inheriting the previous scene’s camera and material settings and a second touch interrupting an orbit.
+- With reduced motion enabled, scrolling within a camera chapter updates the progress bar without redrawing the same 3D view.
 - Added the Mapbox ISC notice for Earcut bundled in Three.js.
 
 ## [1.3.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.3.0) · 2027-01-01

@@ -37,6 +37,9 @@ Keep those binaries out of release archives.
   I/O 5.2.42. The test fixture contains one mesh and one material, with no
   images or external buffers. [Blender's GPL](https://docs.blender.org/manual/en/5.2/getting_started/about/license.html)
   applies to the application itself.
+- `scripts/rotor.mjs` generates `fixtures/rotor.glb`, an original kinetic
+  sculpture for Web3D Kit. The model, its Orbit and Pulse animation clips
+  and the Rotor previews in `docs/media/` use the project [MIT license](LICENSE).
 - `assets.json` lists optional Poly Haven resources by URL. Their downloadable
   models, textures and HDRIs are [CC0](https://polyhaven.com/license). This
   dedication excludes site previews, logos and page text. The catalogue

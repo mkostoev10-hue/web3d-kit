@@ -297,7 +297,101 @@ function countTriangles(doc, accessors, materials, largestIndex) {
 	return result;
 }
 
-export function validateGLB(buffer) {
+// GLTFLoader builds every track before the first clip is selected. Count
+// repeated references as well as distinct accessors to bound that work.
+function checkAnimations(doc, data, views, accessors, playableOnly) {
+	const clips = list(doc.animations, 512);
+	if (!clips.length) return 0;
+	const checkedTimes = new Map();
+	const active = new Set();
+	function include(index) {
+		active.add(index);
+		for (const child of doc.nodes[index].children ?? []) include(child);
+	}
+	for (const root of doc.scenes[doc.scene ?? 0].nodes) include(root);
+	let playable = 0;
+	let tracks = 0;
+	let components = 0;
+	for (const clip of clips) {
+		const samplers = list(clip?.samplers, 4096);
+		const channels = list(clip?.channels, 4096);
+		check(samplers.length && channels.length && clip.parameters === undefined);
+		for (const sampler of samplers) {
+			const times = at(accessors, sampler?.input);
+			const values = at(accessors, sampler.output);
+			const view = views[times.bufferView];
+			check(
+				!view.byteStride && !views[values.bufferView].byteStride,
+				unsupported,
+			);
+			check(
+				times.type === "SCALAR" &&
+					times.componentType === 5126 &&
+					!times.normalized,
+			);
+			check(
+				[undefined, "LINEAR", "STEP", "CUBICSPLINE"].includes(
+					sampler.interpolation,
+				),
+			);
+			if (sampler.interpolation === "CUBICSPLINE") check(times.count >= 2);
+			if (checkedTimes.has(times)) continue;
+			const start = (view.byteOffset ?? 0) + (times.byteOffset ?? 0);
+			let previous = -1;
+			for (let i = 0; i < times.count; i++) {
+				const time = data.getFloat32(start + i * 4, true);
+				check(time >= 0 && time > previous);
+				previous = time;
+			}
+			checkedTimes.set(times, previous);
+		}
+		let available = false;
+		const targets = new Set();
+		for (const channel of channels) {
+			const sampler = at(samplers, channel?.sampler);
+			const path = channel.target?.path;
+			check(["translation", "rotation", "scale", "weights"].includes(path));
+			// glTF permits unbound channels. Three skips them during loading.
+			if (channel.target.node === undefined) continue;
+			const node = at(doc.nodes, channel.target.node);
+			const key = `${channel.target.node}:${path}`;
+			check(!targets.has(key));
+			targets.add(key);
+			const input = accessors[sampler.input],
+				output = accessors[sampler.output];
+			const normalized =
+				output.normalized === true &&
+				[5120, 5121, 5122, 5123].includes(output.componentType);
+			check(
+				(output.componentType === 5126 && !output.normalized) ||
+					(normalized && (path === "rotation" || path === "weights")),
+			);
+			let count =
+				input.count * (sampler.interpolation === "CUBICSPLINE" ? 3 : 1);
+			if (path === "weights") {
+				const parts = at(doc.meshes, node.mesh).primitives;
+				const size = list(parts[0].targets, 256).length;
+				check(size && output.type === "SCALAR");
+				tracks += parts.length;
+				check(tracks <= 4096, complex);
+				for (const part of parts) check(list(part.targets).length === size);
+				count *= size;
+			} else {
+				check(output.type === (path === "rotation" ? "VEC4" : "VEC3"));
+				tracks++;
+			}
+			check(output.count === count);
+			if (active.has(channel.target.node) && checkedTimes.get(input) > 0)
+				available = true;
+			components += input.count + count * widths.get(output.type);
+			check(tracks <= 4096 && components <= 8 * MiB, complex);
+		}
+		if (available) playable++;
+	}
+	return playableOnly ? playable : clips.length;
+}
+
+export function validateGLB(buffer, { playableOnly = false } = {}) {
 	const { doc, data } = readGLB(buffer);
 	checkJSON(doc);
 	const views = list(doc.bufferViews);
@@ -309,7 +403,7 @@ export function validateGLB(buffer) {
 		triangles: countTriangles(doc, accessors, materials, largestIndex),
 		meshes: doc.meshes.length,
 		materials: materials.length,
-		animations: list(doc.animations, 512).length,
+		animations: checkAnimations(doc, data, views, accessors, playableOnly),
 		textures: doc.textures?.length ?? 0,
 	};
 }

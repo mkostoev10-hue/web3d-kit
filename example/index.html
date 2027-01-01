@@ -5,21 +5,54 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Minimal GLB viewer · Web3D Kit</title>
-  <meta name="description" content="Rotate a local Blender mesh with a single slider in a small Three.js example.">
+  <meta name="description" content="Rotate a Blender cube or play the built-in clips of a kinetic sculpture in a small Three.js viewer.">
   <link rel="icon" href="../mark.svg">
   <link rel="stylesheet" href="./viewer.css">
   <script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
   <script type="module" src="./viewer.js"></script>
 </head>
 <body>
-  <a href="../">← Web3D Kit</a>
+  <header>
+    <a href="../" class="brand"><img src="../mark.svg" alt="" width="28" height="28">Web3D Kit</a>
+    <a id="switch" href="./?animated=1">Animated example</a>
+  </header>
   <main>
-    <h1>Minimal GLB viewer</h1>
-    <p>Move the slider to rotate a cube exported from Blender.</p>
-    <canvas width="680" height="500" aria-label="Orange cube, lit from above" role="img"></canvas>
-    <label for="angle">Rotation <output for="angle">30°</output></label>
-    <input id="angle" type="range" min="0" max="360" value="30" disabled>
-    <p id="status" role="status">Loading mesh…</p>
+    <div class="intro">
+      <h1>Minimal GLB viewer</h1>
+      <p>Move the slider to rotate a cube exported from Blender.</p>
+    </div>
+    <figure>
+      <canvas width="680" height="500" aria-label="Orange cube, lit from above" role="img"></canvas>
+      <p id="status" role="status">Loading mesh…</p>
+    </figure>
+    <div id="rotation">
+      <label for="angle">Rotation <output for="angle">30°</output></label>
+      <input id="angle" type="range" min="0" max="360" value="30" disabled>
+    </div>
+    <div id="animation" hidden>
+      <fieldset aria-label="Playback" disabled>
+        <button type="button" id="play">
+          <svg aria-hidden="true" viewBox="0 0 16 16">
+            <path d="M3 1.5 14 8 3 14.5Z"/>
+            <path d="M3 2h4v12H3z M9 2h4v12H9z"/>
+          </svg>
+          <span>Play</span>
+        </button>
+        <label>Clip<select id="clip"></select></label>
+        <label>Speed
+          <select id="speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+      </fieldset>
+      <a href="../studio/?model=rotor">Open in Studio
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 10h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+      </a>
+    </div>
   </main>
 </body>
 </html>

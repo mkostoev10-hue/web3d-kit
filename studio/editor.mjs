@@ -4,6 +4,7 @@ const canvas = document.querySelector("canvas");
 const status = byId("status");
 const title = byId("title");
 const metrics = byId("metrics");
+const play = byId("play");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const input = byId("file");
 const fileLimit = 32 * 1024 * 1024;
@@ -132,6 +133,10 @@ function sync(values) {
 		}
 	}
 	if (values.spin === false) delete metrics.dataset.fps;
+	if ("playing" in values) {
+		play.textContent = values.playing ? "Pause" : "Play";
+		play.setAttribute("aria-pressed", String(values.playing));
+	}
 	if ("scroll" in values) {
 		const touring = values.scroll && !reduced.matches;
 		if (body.hasAttribute("data-scroll") !== touring) window.scrollTo(0, 0);
@@ -147,19 +152,19 @@ function apply(values) {
 
 byId("controls").oninput = ({ target }) => {
 	const { id, type } = target;
-	const value =
-		type === "checkbox"
-			? target.checked
-			: type === "range"
-				? target.valueAsNumber
-				: target.value;
+	let value = target.value;
+	if (type === "checkbox") value = target.checked;
+	if (type === "range") value = target.valueAsNumber;
+	if (type === "select-one") value = Number(value);
 	const patch = { [id]: value };
 	if (["color", "roughness", "metalness"].includes(id)) patch.tint = true;
 	apply(patch);
 };
+play.onclick = () => apply({ playing: !viewer.get().playing });
 byId("reset").onclick = () => {
 	window.scrollTo(0, 0);
 	apply(initial);
+	viewer.rewind();
 	notify("Scene settings reset.");
 };
 for (const size of ["desktop", "mobile"]) {
@@ -182,14 +187,22 @@ async function loadModel(file, template) {
 			if (file.size > fileLimit)
 				throw new Error("The GLB exceeds 32 MiB. Choose a smaller file.");
 		}
-		const path = template
-			? `../models/templates/${template.id}.glb`
-			: "../models/kino.glb";
+		const path =
+			template?.path ??
+			(template
+				? `../models/templates/${template.id}.glb`
+				: "../models/kino.glb");
 		const model = file ?? (await fetch(path));
 		if (!file && !model.ok)
 			throw new Error("Sample unavailable. Import your own GLB.");
 		const buffer = await model.arrayBuffer();
 		const stats = await viewer.load(buffer);
+		const clips = viewer.clips();
+		byId("clip").replaceChildren(
+			...clips.map((name, i) => new Option(name, i)),
+		);
+		byId("animation-panel").hidden = !clips.length;
+		byId("rotor").hidden = clips.length > 0;
 		source = buffer;
 		body.dataset.source = file ? "local" : (template?.id ?? "kino");
 		initial = { ...defaults, ...template?.view };
@@ -277,7 +290,10 @@ async function start() {
 	]);
 	byId("gallery").hidden = !templates.length;
 	const model = new URLSearchParams(location.search).get("model");
-	const template = templates.find((item) => item.id === model);
+	const template =
+		model === "rotor"
+			? { id: "rotor", title: "Rotor", path: "../fixtures/rotor.glb" }
+			: templates.find((item) => item.id === model);
 	defaults = DEFAULTS;
 	sync(defaults);
 	viewer = createViewer(canvas, {

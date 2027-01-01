@@ -1,6 +1,10 @@
 const canvas = document.querySelector("canvas");
 const controls = document.querySelector("fieldset");
 const hint = document.querySelector("#hint");
+const panel = document.querySelector("#animation-panel");
+const clip = document.querySelector("#clip");
+const play = document.querySelector("#play");
+const speed = document.querySelector("#speed");
 const spin = document.querySelector("#spin");
 const angle = document.querySelector("#angle");
 const degrees = document.querySelector("#degrees");
@@ -52,9 +56,14 @@ async function start() {
 	const viewer = createViewer(canvas, { onChange: sync, onError: unavailable });
 	function sync() {
 		const state = viewer.get();
-		const playing = state.spin && !motion.matches;
-		spin.classList.toggle("playing", playing);
-		spin.title = playing ? "Pause rotation" : "Start rotation";
+		if (!panel.hidden) {
+			clip.value = String(state.clip);
+			speed.value = String(state.speed);
+			play.textContent = state.playing ? "Pause" : "Play";
+		}
+		const spinning = state.spin && !motion.matches;
+		spin.classList.toggle("playing", spinning);
+		spin.title = spinning ? "Pause rotation" : "Start rotation";
 		spin.setAttribute("aria-label", spin.title);
 		spin.disabled = motion.matches;
 		angle.value = String(Math.round(state.azimuth));
@@ -71,9 +80,22 @@ async function start() {
 	}
 
 	await viewer.load(buffer);
-	change(settings);
-	const initial = viewer.get();
-	theme(initial.background);
+	const clips = viewer.clips();
+	for (const [index, name] of clips.entries())
+		clip.add(new Option(name, String(index)));
+	panel.hidden = !clips.length;
+	const initial = { ...viewer.get(), ...settings };
+	function restore() {
+		change(motion.matches ? { ...initial, playing: false } : initial);
+	}
+	restore();
+	const saved = viewer.get();
+	theme(saved.background);
+	if (clips.length && !speed.value)
+		speed.add(new Option(`${saved.speed}×`, String(saved.speed), true, true));
+	clip.onchange = () => change({ clip: Number(clip.value) });
+	speed.onchange = () => change({ speed: Number(speed.value) });
+	play.onclick = () => change({ playing: !viewer.get().playing });
 	angle.oninput = () => change({ azimuth: Number(angle.value), spin: false });
 	spin.onclick = () => change({ spin: !viewer.get().spin });
 	document.querySelector("#in").onclick = () =>
@@ -82,7 +104,8 @@ async function start() {
 		change({ zoom: Math.max(0.5, viewer.get().zoom - 0.2) });
 	function reset() {
 		window.scrollTo(0, 0);
-		change(initial);
+		restore();
+		viewer.rewind();
 	}
 	document.querySelector("#reset").onclick = reset;
 	// Restore the exported view instead of the engine's general Home preset.

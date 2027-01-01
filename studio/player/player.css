@@ -109,10 +109,12 @@ body[data-ready] .message {
 fieldset {
 	width: min(100%, 40rem);
 	justify-self: center;
+	flex-wrap: wrap;
 	gap: clamp(0.5rem, 1.6vw, 1.35rem);
+	row-gap: 0.4rem;
 	padding: 0.4rem;
 	border: 1px solid var(--rim);
-	border-radius: 3rem;
+	border-radius: 1.85rem;
 	background: linear-gradient(150deg, #fff2, transparent 45%), var(--glass);
 	-webkit-backdrop-filter: blur(16px) saturate(145%);
 	backdrop-filter: blur(16px) saturate(145%);
@@ -143,6 +145,46 @@ button:disabled {
 button:enabled:hover {
 	background: var(--line);
 }
+#animation-panel:not([hidden]) {
+	display: flex;
+	align-items: center;
+	flex: 0 0 100%;
+	min-width: 0;
+	gap: 0.5rem;
+	padding-bottom: 0.4rem;
+	border-bottom: 1px solid var(--line);
+	font-size: 0.92rem;
+}
+#animation-panel label {
+	margin-left: 0.75rem;
+}
+select,
+#play {
+	height: 2.75rem;
+	border-radius: 1.5rem;
+	font: inherit;
+	cursor: pointer;
+}
+select {
+	color: inherit;
+	background-color: transparent;
+	border: 1px solid var(--line);
+	padding-inline: 0.6rem;
+}
+#clip {
+	flex: 1;
+	min-width: 0;
+	text-overflow: ellipsis;
+}
+#play {
+	width: 4.5rem;
+	color: var(--paper);
+	background: var(--ink);
+	font-weight: 600;
+}
+#play:focus-visible {
+	outline-color: var(--ink);
+}
 #spin {
 	color: #181815;
 	background: linear-gradient(#ff8b50, #ff6424);
@@ -161,8 +203,16 @@ button:enabled:hover {
 	transform: scale(0.94);
 }
 #spin:not(.playing) .stop,
-#spin.playing .start {
+#spin.playing .start,
+#spin .orbit,
+#animation-panel:not([hidden]) ~ #spin .start {
 	display: none;
+}
+#animation-panel:not([hidden]) ~ #spin:not(.playing) .orbit {
+	display: block;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
 }
 svg {
 	display: block;
@@ -221,7 +271,8 @@ svg {
 	.rotation {
 		gap: 0.4rem;
 	}
-	.rotation label {
+	.rotation label,
+	#animation-panel label {
 		display: none;
 	}
 	#hint {

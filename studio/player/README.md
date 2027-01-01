@@ -15,14 +15,18 @@ Open [the local player](http://127.0.0.1:8000/). A WebGL 2 browser and an HTTP o
 ## Controls
 
 - Drag or focus the model and use the arrow keys to orbit. Use plus and minus to zoom.
-- Move the Rotation slider to set a horizontal angle. Reset view returns to the saved view.
-- With scroll animation enabled, scroll the player page to orbit. Reduced motion turns off automatic movement.
+- Move the Rotation slider to set a horizontal angle. With scroll animation enabled, scroll the player page to orbit.
+- For animated models, choose a clip and speed, then press Play or Pause. Playback is independent of camera rotation.
+- Reset view or Home on the model restores the saved view and starts the saved clip at its first frame, paused or playing as exported.
+- Reduced motion disables automatic rotation, scroll animation and clip autoplay. Enabling it pauses playback. You can still press Play.
 
 ## Publish or embed
 
 Everything in this folder, including the original `model.glb` and its metadata, is downloadable once hosted. Check ownership, attribution and private information first. The included license covers the player and original Web3D Kit assets. Imported models and textures keep their own licenses. Keep [LICENSE](LICENSE), [third-party notices](THIRD_PARTY.md) and library headers intact. The export uses Three.js. It does not ship GSAP or the editor.
 
 Use a static host that serves `.mjs` and `.js` as JavaScript. Preserve the directory layout. Set the canonical URL in `index.html` when the final public address is known. The page title and heading can be edited there. Edit `settings.json` to change the initial view. The optional `lightPreset` number selects default lighting (0), soft fill (1) or rim lighting (2).
+
+For animated models, `clip` is the zero-based index in the clip menu, `playing` enables autoplay and `speed` is a multiplier from 0.25 to 2. Older settings default to the first clip, paused at normal speed.
 
 To embed the website under `/product/`, put the complete folder there and add the following HTML to the parent page. Replace the iframe title with a specific description of your product.
 

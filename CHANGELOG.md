@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.5.0) · 2027-01-02
+
+- Play two embedded animation clips in [Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) with a fixed camera. The original cube remains the default example.
+- Studio and exported sites now offer clip selection, Play, Pause and speed controls on animated GLBs. Reduced motion prevents automatic playback. Static models keep their existing controls.
+- Validate clip targets, times, output shapes and resource budgets before loading the model. The offline generator includes the original Rotor asset, its source and the updated viewer.
+
 ## [1.4.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.4.0) · 2027-01-01
 
 - Studio adds three lighting setups, Matte and Chrome finish controls, and export of lighting and material choices. Older settings retain the default lighting.

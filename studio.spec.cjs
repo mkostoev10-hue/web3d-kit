@@ -371,3 +371,226 @@ test("audio templates open in Studio and export the selected GLB", async ({
 		});
 	}
 });
+
+async function expectAnimation(page, clip, speed, playing) {
+	const panel = page.locator("#animation-panel");
+	await expect(panel).toBeVisible();
+	await expect(panel.locator("#clip")).toHaveAccessibleName(/clip/i);
+	await expect(panel.locator("#clip option")).toHaveText(["Orbit", "Pulse"]);
+	await expect(panel.locator("#clip")).toHaveValue(String(clip));
+	await expect(panel.locator("#speed")).toHaveAccessibleName(/speed/i);
+	await expect(panel.locator("#speed")).toHaveValue(String(speed));
+	expect(
+		await panel
+			.locator("#speed option")
+			.evaluateAll((options) => options.map((option) => option.value)),
+	).toEqual(["0.25", "0.5", "1", "1.5", "2"]);
+	await expect(panel.locator("#play")).toHaveRole("button");
+	await expect(panel.locator("#play")).toHaveAccessibleName(
+		playing ? /^Pause/i : /^Play/i,
+	);
+	expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+		true,
+	);
+}
+
+test("Studio plays, pauses and resets Rotor and clears playback on a static import", async ({
+	page,
+	isMobile,
+}) => {
+	test.setTimeout(60000);
+	await observeScene(page);
+	const now = Date.now();
+	await page.clock.install({ time: now });
+	await page.goto("studio/?model=rotor");
+	const ready = page.locator("body[data-ready]");
+	await expect(ready).toHaveAttribute("data-source", "rotor", {
+		timeout: 15000,
+	});
+	await expectAnimation(page, 0, 1, false);
+	await page.clock.pauseAt(now + 60000);
+	const play = page.locator("#play");
+	const toggle = () => (isMobile ? play.tap() : play.press("Space"));
+	const angle = () =>
+		page.evaluate(
+			() => window.modelScene.getObjectByName("Impeller").rotation.z,
+		);
+	const rest = await angle();
+	await page.clock.runFor(80);
+	expect(await angle()).toBe(rest);
+	// The model uses millimetres inside a scaled parent. Use the real assembly transforms.
+	const gap = () =>
+		page.evaluate(() => {
+			const scene = window.modelScene;
+			const a = scene.getObjectByName("Outer");
+			const b = scene.getObjectByName("Turbine");
+			return a
+				.getWorldPosition(a.position.clone())
+				.distanceTo(b.getWorldPosition(b.position.clone()));
+		});
+	const startGap = await gap();
+	await page.locator("#explode").press("End");
+	expect(await gap()).toBeGreaterThan(startGap);
+	await toggle();
+	await expect(play).toHaveAccessibleName(/^Pause/i);
+
+	// Measure actual rotation over equal simulated intervals, independent of GPU speed.
+	async function turn() {
+		await page.clock.runFor(32);
+		const start = await angle();
+		await page.clock.runFor(64);
+		return Math.abs((await angle()) - start);
+	}
+	const normal = await turn();
+	expect(normal).toBeGreaterThan(0.01);
+	expect(await gap()).toBeGreaterThan(startGap);
+	await page.locator("#speed").selectOption("2");
+	expect((await turn()) / normal).toBeCloseTo(2, 1);
+	const paused = await angle();
+	await toggle();
+	await page.clock.runFor(160);
+	expect(await angle()).toBe(paused);
+	await page.locator("#reset").click();
+	expect(await angle()).toBeCloseTo(rest);
+	await page.locator("#clip").selectOption("1");
+	await page.locator("#speed").selectOption("2");
+	await toggle();
+	await expectAnimation(page, 1, 2, true);
+	await page.locator("#reset").click();
+	await expectAnimation(page, 0, 1, false);
+	await page.clock.runFor(80);
+	expect(await angle()).toBeCloseTo(rest);
+	await page.clock.resume();
+	await page.locator("#clip").selectOption("1");
+	await page.locator("#speed").selectOption("0.5");
+	await toggle();
+	await page.locator("#file").setInputFiles({
+		name: "cube.glb",
+		mimeType: "model/gltf-binary",
+		buffer: await readFile("fixtures/cube.glb"),
+	});
+	await expect(ready).toHaveAttribute("data-source", "local");
+	await expect(page.locator("#animation-panel")).toBeHidden();
+	const files = await exportSite(page);
+	const settings = JSON.parse(Buffer.from(files["settings.json"]).toString());
+	expect(settings).toMatchObject({ clip: 0, speed: 1, playing: false });
+	// Older exports have no animation settings.
+	delete settings.clip;
+	delete settings.speed;
+	delete settings.playing;
+	files["settings.json"] = JSON.stringify(settings);
+	const server = await serveExport(files);
+	try {
+		await page.goto(`http://127.0.0.1:${server.address().port}/product/`);
+		await expect(ready).toBeVisible({ timeout: 15000 });
+		await expect(page.locator("#animation-panel")).toBeHidden();
+	} finally {
+		server.close();
+		server.closeAllConnections();
+	}
+});
+
+test("a local animated GLB keeps its selected clip and speed in the ZIP and respects reduced motion", async ({
+	page,
+}) => {
+	test.setTimeout(90000);
+	await observeScene(page);
+	const errors = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	page.on("console", (m) => {
+		if (m.type() === "error") errors.push(m.text());
+	});
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("studio/");
+	const ready = page.locator("body[data-ready]");
+	await expect(ready).toBeVisible({ timeout: 15000 });
+	await expect(page.locator("#animation-panel")).toBeHidden();
+	const rotor = await readFile("fixtures/rotor.glb");
+	await page.locator("#file").setInputFiles({
+		name: "local.glb",
+		mimeType: "model/gltf-binary",
+		buffer: rotor,
+	});
+	await expect(ready).toHaveAttribute("data-source", "local", {
+		timeout: 15000,
+	});
+	await expectAnimation(page, 0, 1, false);
+	const clip = page.locator("#clip");
+	const speed = page.locator("#speed");
+	const play = page.locator("#play");
+	// Only Pulse translates the hub. A moving camera cannot satisfy this check.
+	const hub = () =>
+		page.evaluate(() => window.modelScene.getObjectByName("Hub").position.z);
+	const rest = await hub();
+	await clip.selectOption("1");
+	await speed.selectOption("1.5");
+	await play.press("Enter");
+	await expect.poll(hub).not.toBe(rest);
+	const files = await exportSite(page);
+	expect(Buffer.from(files["model.glb"]).equals(rotor)).toBe(true);
+	expect(
+		JSON.parse(Buffer.from(files["settings.json"]).toString()),
+	).toMatchObject({ clip: 1, speed: 1.5, playing: true });
+	const server = await serveExport(files);
+	try {
+		await page.goto(`http://127.0.0.1:${server.address().port}/product/`);
+		await expect(ready).toBeVisible({ timeout: 15000 });
+		await expectAnimation(page, 1, 1.5, true);
+		const started = await hub();
+		await expect.poll(hub).not.toBe(started);
+		await play.press("Space");
+		const paused = await hub();
+		await speed.selectOption("0.25");
+		await expectAnimation(page, 1, 0.25, false);
+		expect(await hub()).toBe(paused);
+		await clip.selectOption("0");
+		await expect.poll(hub).toBeCloseTo(rest);
+		await page.locator("#reset").click();
+		await expectAnimation(page, 1, 1.5, true);
+
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await expect(play).toHaveAccessibleName(/^Play/i);
+		await page.reload();
+		await expect(ready).toBeVisible({ timeout: 15000 });
+		await expectAnimation(page, 1, 1.5, false);
+		expect(await hub()).toBeCloseTo(rest);
+		await play.press("Enter");
+		await expect(play).toHaveAccessibleName(/^Pause/i);
+		await expect.poll(hub).not.toBe(rest);
+		await page.locator("#reset").click();
+		await expectAnimation(page, 1, 1.5, false);
+		expect(await hub()).toBeCloseTo(rest);
+		expect(errors).toEqual([]);
+	} finally {
+		server.close();
+		server.closeAllConnections();
+	}
+});
+
+test("Studio refuses invalid animation settings before creating a ZIP", async ({
+	page,
+}) => {
+	await page.goto("studio/");
+	await page.evaluate(async () => {
+		const { downloadSite } = await import("./export.mjs");
+		const rotor = await (await fetch("../fixtures/rotor.glb")).arrayBuffer();
+		const cube = await (await fetch("../fixtures/cube.glb")).arrayBuffer();
+		async function reject(model, settings) {
+			try {
+				await downloadSite(model, settings, "Test");
+			} catch (error) {
+				if (!error.message.includes("Invalid animation settings")) throw error;
+				return;
+			}
+			throw new Error(`Accepted invalid settings: ${JSON.stringify(settings)}`);
+		}
+		for (const clip of [-1, 0.5, 2, "1", false, null, NaN])
+			await reject(rotor, { clip });
+		for (const speed of [0, -1, 0.24, 2.01, "1", true, null, Infinity])
+			await reject(rotor, { speed });
+		for (const playing of [0, 1, "false", null])
+			await reject(rotor, { playing });
+		await reject(cube, { clip: 1 });
+		await reject(cube, { playing: true });
+	});
+});

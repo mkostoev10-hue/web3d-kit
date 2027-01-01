@@ -61,13 +61,31 @@ async function readFile(path) {
 }
 
 export async function downloadSite(buffer, settings, title) {
-	validateGLB(buffer);
-	const { DEFAULTS, isLightPreset } = await import("./engine.mjs");
+	const { animations } = validateGLB(buffer, { playableOnly: true });
+	const { DEFAULTS, isLightPreset, isClip, SPEED_RANGE } = await import(
+		"./engine.mjs"
+	);
 	if (
 		settings.lightPreset !== undefined &&
 		!isLightPreset(settings.lightPreset)
 	)
 		throw new Error("Invalid lighting preset. Reset the view and try again.");
+	const {
+		clip = DEFAULTS.clip,
+		playing = DEFAULTS.playing,
+		speed = DEFAULTS.speed,
+	} = settings;
+	if (
+		!isClip(clip, animations) ||
+		typeof playing !== "boolean" ||
+		(playing && !animations) ||
+		!Number.isFinite(speed) ||
+		speed < SPEED_RANGE[0] ||
+		speed > SPEED_RANGE[1]
+	)
+		throw new Error(
+			"Invalid animation settings. Reset the view and try again.",
+		);
 	const json = serializeSettings(settings, DEFAULTS);
 	const { strToU8, zipSync } = await import(
 		"three/addons/libs/fflate.module.js"

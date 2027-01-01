@@ -17,7 +17,16 @@ export const DEFAULTS = Object.freeze({
 	explode: 0,
 	scroll: false,
 	spin: false,
+	clip: 0,
+	playing: false,
+	speed: 1,
 });
+
+export const SPEED_RANGE = Object.freeze([0.25, 2]);
+
+export function isClip(index, count) {
+	return Number.isInteger(index) && index >= 0 && index < Math.max(1, count);
+}
 
 // Indices are saved in settings.json. Keep the original lighting at index 0.
 const lightPresets = [
@@ -38,6 +47,7 @@ const limits = {
 	metalness: [0, 1],
 	roughness: [0, 1],
 	explode: [0, 1],
+	speed: SPEED_RANGE,
 };
 const { clamp, degToRad, euclideanModulo } = T.MathUtils;
 const wrapAngle = (angle) => euclideanModulo(angle + 180, 360) - 180;
@@ -105,7 +115,7 @@ async function decode(buffer) {
 	}
 }
 
-function prepare({ scene, scenes, parser }) {
+function prepare({ scene, scenes, parser, animations }) {
 	const box = new T.Box3().setFromObject(scene);
 	const center = box.getCenter(new T.Vector3());
 	const radius = box.getBoundingSphere(new T.Sphere()).radius;
@@ -128,7 +138,11 @@ function prepare({ scene, scenes, parser }) {
 			Array.isArray(vector) &&
 			vector.length === 3 &&
 			vector.every(Number.isFinite) &&
-			Math.max(...vector.map(Math.abs)) <= 32 * radius
+			new T.Vector3()
+				.fromArray(vector)
+				.applyMatrix3(new T.Matrix3().setFromMatrix4(group.matrixWorld))
+				.length() <=
+				32 * radius
 		)
 			offset.fromArray(vector);
 		else if (!bounds.isEmpty() && group.children.length > 1)
@@ -137,6 +151,44 @@ function prepare({ scene, scenes, parser }) {
 				.sub(origin);
 		return { part, rest, offset };
 	});
+	const targets = new Map();
+	if (animations.length)
+		scene.traverse((node) => targets.set(node.name || node.uuid, node));
+	const clips = animations.filter((clip) => {
+		// A GLB can include animations for other scenes.
+		clip.tracks = clip.tracks.filter((track) => {
+			const [name, path] = track.name.split(".");
+			const node = targets.get(name);
+			if (!node) return false;
+			const size =
+				path === "morphTargetInfluences"
+					? node.morphTargetInfluences?.length
+					: path === "quaternion"
+						? 4
+						: path === "position" || path === "scale"
+							? 3
+							: 0;
+			const cubic =
+				track.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline;
+			if (!size || track.getValueSize() !== size * (cubic ? 3 : 1))
+				throw new Error("Invalid GLB animation track.");
+			return true;
+		});
+		clip.resetDuration();
+		return Number.isFinite(clip.duration) && clip.duration > 0;
+	});
+	const names = clips.map(({ name }, index) => {
+		const label =
+			typeof name === "string" &&
+			name
+				.slice(0, 96)
+				.replace(/[\p{C}<>]/gu, " ")
+				.trim();
+		return label || `Clip ${index + 1}`;
+	});
+	const mixer = clips.length ? new T.AnimationMixer(scene) : null;
+	let action;
+
 	const pivot = new T.Group();
 	pivot.add(scene);
 	const half = new T.Vector3();
@@ -144,6 +196,9 @@ function prepare({ scene, scenes, parser }) {
 	function arrange(amount) {
 		if (amount === spread) return;
 		spread = amount;
+		// Refit from the rest pose, even if a clip is paused mid-motion.
+		const time = action?.time;
+		action?.stop();
 		for (const { part, rest, offset } of parts)
 			part.position.copy(rest).addScaledVector(offset, amount);
 		// Measure in the original coordinate system, then normalize to a unit sphere.
@@ -156,6 +211,11 @@ function prepare({ scene, scenes, parser }) {
 		pivot.scale.setScalar(scale);
 		box.getCenter(pivot.position).multiplyScalar(-scale);
 		half.multiplyScalar(scale);
+		if (action) {
+			action.time = time;
+			action.play();
+			mixer.update(0);
+		}
 	}
 	arrange(0);
 
@@ -197,10 +257,30 @@ function prepare({ scene, scenes, parser }) {
 			: variant(mesh.material);
 	}
 
+	// Keep exploded offsets independent of animated local translations.
+	if (mixer) {
+		for (const entry of parts) {
+			if (!entry.offset.lengthSq()) continue;
+			const mount = new T.Group();
+			group.add(mount);
+			mount.add(entry.part);
+			entry.part = mount;
+			entry.rest.setScalar(0);
+		}
+	}
+
 	return {
 		pivot,
 		half,
 		arrange,
+		mixer,
+		names,
+		select(index) {
+			if (!mixer || action?.getClip() === clips[index]) return;
+			action?.stop();
+			action = mixer.clipAction(clips[index]).play();
+			mixer.update(0);
+		},
 		finish(settings) {
 			for (const [original, m] of rims) {
 				if (settings.rimColor) m.color.set(settings.rimColor);
@@ -216,6 +296,8 @@ function prepare({ scene, scenes, parser }) {
 			}
 		},
 		dispose() {
+			mixer?.stopAllAction();
+			mixer?.uncacheRoot(scene);
 			pivot.removeFromParent();
 			release(scenes);
 		},
@@ -344,9 +426,18 @@ export function createViewer(
 
 	function frame(now) {
 		request = 0;
-		if (signal.aborted || !active || lost || !visible || document.hidden)
+		if (
+			signal.aborted ||
+			!active ||
+			lost ||
+			!visible ||
+			document.hidden ||
+			gl.isContextLost() ||
+			!canvas.clientWidth ||
+			!canvas.clientHeight
+		)
 			return;
-		const dt = Math.min((now - last) / 1000, 0.08);
+		const dt = last ? Math.min((now - last) / 1000, 0.08) : 0;
 		if (now - last > 250) {
 			sample = now;
 			frames = 0;
@@ -361,8 +452,9 @@ export function createViewer(
 			scroll = T.MathUtils.damp(scroll, target, 12, dt);
 		} else scroll = 0;
 		if (Math.abs(target - scroll) < 0.05) scroll = target;
-		const moving = spinning || scroll !== target;
+		const moving = settings.playing || spinning || scroll !== target;
 		try {
+			if (settings.playing) active.mixer.update(dt * settings.speed);
 			draw(moving || drag?.horizontal);
 		} catch (error) {
 			if (onError) onError(error);
@@ -380,6 +472,8 @@ export function createViewer(
 
 	function set(patch) {
 		if (signal.aborted) return;
+		const { playing, clip } = settings;
+		const count = active?.names.length ?? 0;
 		// Pause on the visible frame. Explicit camera presets still win.
 		if (settings.spin && patch.spin === false && patch.azimuth === undefined)
 			settings.azimuth = wrapAngle(settings.azimuth + spin);
@@ -393,6 +487,8 @@ export function createViewer(
 			if (!Object.hasOwn(DEFAULTS, key)) continue;
 			if (key === "lightPreset") {
 				if (isLightPreset(value)) settings.lightPreset = value;
+			} else if (key === "clip") {
+				if (isClip(value, count)) settings.clip = value;
 			} else if (Object.hasOwn(limits, key)) {
 				if (Number.isFinite(value))
 					settings[key] = clamp(value, ...limits[key]);
@@ -401,6 +497,9 @@ export function createViewer(
 			} else if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value))
 				settings[key] = value;
 		}
+		if (!count) settings.playing = false;
+		if (clip !== settings.clip) active.select(settings.clip);
+		if (settings.playing && (!playing || clip !== settings.clip)) last = 0;
 		if (!settings.spin) spin = 0;
 		if ("explode" in patch) active?.arrange(settings.explode);
 		if (
@@ -516,6 +615,7 @@ export function createViewer(
 		(e) => {
 			e.preventDefault();
 			lost = true;
+			last = 0;
 			// Discard GPU handles before Three creates a new context. Keep CPU-side images.
 			studio.dispose();
 			release([scene], false);
@@ -532,7 +632,17 @@ export function createViewer(
 		},
 		{ signal },
 	);
-	reduced.addEventListener("change", schedule, { signal });
+	reduced.addEventListener(
+		"change",
+		() => {
+			if (reduced.matches && settings.playing) {
+				settings.playing = false;
+				onChange?.({ playing: false });
+			}
+			schedule();
+		},
+		{ signal },
+	);
 	window.addEventListener(
 		"scroll",
 		() => {
@@ -541,11 +651,19 @@ export function createViewer(
 		{ passive: true, signal },
 	);
 	window.addEventListener("resize", schedule, { signal });
-	document.addEventListener("visibilitychange", schedule, { signal });
+	document.addEventListener(
+		"visibilitychange",
+		() => {
+			last = 0;
+			schedule();
+		},
+		{ signal },
+	);
 	const size = new ResizeObserver(schedule);
 	size.observe(canvas);
 	const viewport = new IntersectionObserver(([entry]) => {
 		visible = entry.isIntersecting;
+		if (!visible) last = 0;
 		schedule();
 	});
 	viewport.observe(canvas);
@@ -553,6 +671,13 @@ export function createViewer(
 	return {
 		set,
 		get: () => ({ ...settings }),
+		clips: () => active?.names.slice() ?? [],
+		rewind() {
+			if (!active?.mixer) return;
+			active.mixer.setTime(0);
+			last = 0;
+			schedule();
+		},
 		async load(buffer) {
 			if (signal.aborted) throw new Error("Viewer has been disposed.");
 			const version = ++generation;
@@ -563,19 +688,25 @@ export function createViewer(
 				if (signal.aborted || version !== generation)
 					throw new DOMException("Model load superseded.", "AbortError");
 				active = prepare(gltf);
+				active.arrange(settings.explode);
+				active.finish(settings);
+				active.select(0);
 				scene.add(active.pivot);
 				previous?.pivot.removeFromParent();
-				set(settings);
 				draw();
 			} catch (error) {
-				if (active !== previous) active.pivot.removeFromParent();
-				release(gltf.scenes);
+				if (active !== previous) active.dispose();
+				else release(gltf.scenes);
 				active = previous;
 				if (active) scene.add(active.pivot);
 				schedule();
 				throw error;
 			}
 			previous?.dispose();
+			settings.clip = 0;
+			settings.playing = false;
+			settings.speed = 1;
+			if (settings.spin || settings.scroll) schedule();
 			return stats;
 		},
 		dispose() {

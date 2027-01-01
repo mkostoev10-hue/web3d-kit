@@ -69,6 +69,22 @@
         </button>
       </div>
       <fieldset id="controls" disabled aria-label="Scene settings">
+        <section id="animation-panel" aria-labelledby="animation-heading" hidden>
+          <div class="line">
+            <h3 id="animation-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Animation</h3>
+            <button type="button" id="play" aria-pressed="false">Play</button>
+          </div>
+          <div class="playback">
+            <label>Clip<select id="clip"></select></label>
+            <label>Speed<select id="speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+            </select></label>
+          </div>
+        </section>
         <section>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>Lighting</h3>
           <fieldset class="presets" aria-label="Lighting preset">
@@ -98,7 +114,10 @@
           <div id="camera"></div>
         </section>
         <section>
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 9 7-9 7zM13 5l8 7-8 7"/></svg>Motion</h3>
+          <div class="line">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 9 7-9 7zM13 5l8 7-8 7"/></svg>Motion</h3>
+            <a id="rotor" href="?model=rotor">Try Rotor animation</a>
+          </div>
           <div id="assembly"></div>
           <label class="toggle line" for="spin">Auto rotate<input type="checkbox" id="spin" role="switch" aria-checked="false"></label>
           <label class="toggle line" for="scroll">Rotate on scroll<input type="checkbox" id="scroll" role="switch" aria-checked="false"></label>

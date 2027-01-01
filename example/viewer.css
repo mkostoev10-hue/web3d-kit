@@ -1,35 +1,244 @@
-body {
-	margin: clamp(20px, 5vw, 72px);
-	background: #f6f5f1;
+:root {
+	--ink: #101829;
+	--accent: #075dcc;
 	font:
-		16px / 1.5 Arial,
+		16px / 1.5 -apple-system,
+		BlinkMacSystemFont,
+		system-ui,
 		sans-serif;
-	color: #191918;
+	color: var(--ink);
+	background:
+		radial-gradient(ellipse at 18% 55%, #ffffffeb, transparent 58%),
+		linear-gradient(154deg, #dce8f6, #c9dff7 57%, #f1f5fb);
+}
+body {
+	margin: auto;
+	padding-inline: 6vw;
+	max-width: 1440px;
+	min-height: 100svh;
+	display: flex;
+	flex-direction: column;
+}
+header,
+a,
+button {
+	display: flex;
+	align-items: center;
+}
+header {
+	justify-content: space-between;
+	padding-block: clamp(12px, 3vh, 36px);
+}
+a,
+button,
+select {
+	min-height: 46px;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
 }
 a {
-	color: inherit;
+	width: fit-content;
+	gap: 9px;
+	font-weight: 550;
+	text-decoration: none;
+}
+.brand {
+	font-size: clamp(19px, 1.65vw, 26px);
+	letter-spacing: -0.04em;
+	font-weight: 700;
+}
+#switch {
+	color: #164881;
 }
 main {
-	margin: 6vh auto;
-	max-width: 34rem;
+	flex: 1;
+	display: grid;
+	align-content: center;
+	grid-template-columns: minmax(340px, 38%) 1fr;
+	column-gap: 3vw;
+	padding-bottom: 6svh;
+}
+.intro {
+	align-self: end;
+	margin-bottom: clamp(24px, 4svh, 42px);
+}
+h1,
+p,
+figure,
+fieldset {
+	margin: 0;
 }
 h1 {
-	letter-spacing: -0.05em;
+	letter-spacing: -0.04em;
 	line-height: 1;
-	font-size: clamp(36px, 6vw, 64px);
-	margin: 0;
+	font-size: clamp(52px, 6vw, 96px);
+}
+p {
+	color: #3b495c;
+	font-size: clamp(16px, 1.34vw, 21px);
+	margin-top: 18px;
+	max-width: 34ch;
+	text-wrap: pretty;
+}
+figure {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	position: relative;
+	align-self: center;
+	justify-self: center;
+	width: min(100%, 75svh);
 }
 canvas:not([hidden]) {
 	display: block;
 	width: 100%;
 }
-label {
+#status {
+	text-align: center;
+	margin: 0 auto;
+}
+:where(canvas:not([hidden])) + #status {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+}
+#status:not(:empty) {
+	background: #f1f6ff;
+	padding: 12px;
+	border-radius: 14px;
+}
+figure:has(#status:empty)::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: auto 12% -1%;
+	height: 9%;
+	background: radial-gradient(ellipse, #1e355254, transparent 70%);
+	filter: blur(7px);
+}
+#rotation,
+#animation {
+	max-width: 26rem;
+}
+:where(#rotation) label {
 	display: flex;
 	justify-content: space-between;
+	font-weight: 600;
 }
 input {
-	accent-color: #b22e00;
+	accent-color: var(--accent);
 	width: 100%;
 	margin: 0;
 	height: 44px;
+}
+fieldset {
+	display: grid;
+	grid-template-columns: 1.1fr 1fr 1fr;
+	gap: 12px;
+	align-items: end;
+	padding: 0;
+	min-width: 0;
+	border: 0;
+}
+fieldset label {
+	color: #3b495c;
+	font-size: 14px;
+	font-weight: 550;
+}
+select,
+button {
+	width: 100%;
+	padding-inline: 14px;
+	border-radius: 24px;
+	border: 0;
+	font-size: 16px;
+}
+select {
+	display: block;
+	margin-top: 6px;
+	background: #ffffffcf;
+	color: var(--ink);
+}
+button {
+	justify-content: center;
+	gap: 8px;
+	font-weight: 600;
+	background: var(--accent);
+	color: white;
+}
+svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+}
+.playing path:first-child,
+button:not(.playing) path:last-child {
+	display: none;
+}
+#animation a {
+	margin-top: 18px;
+	color: var(--accent);
+}
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 3px;
+}
+button:disabled,
+select:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+@media (hover: hover) {
+	button:enabled:hover {
+		background: #074696;
+	}
+	a:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+}
+@media (max-width: 810px) {
+	main {
+		grid-template-columns: 1fr;
+		gap: 18px;
+		padding-bottom: 24px;
+	}
+	figure {
+		grid-row: auto;
+		grid-column: auto;
+		width: min(100%, 43svh);
+	}
+	.intro,
+	#rotation,
+	#animation {
+		width: 100%;
+		max-width: 28rem;
+		margin: auto;
+	}
+	h1 {
+		font-size: clamp(40px, 12vw, 64px);
+	}
+	p {
+		margin-top: 10px;
+	}
+	fieldset {
+		gap: 8px;
+	}
+	select,
+	button {
+		padding-inline: 10px;
+	}
+	#switch {
+		font-size: 14px;
+	}
+}
+@media (max-width: 355px) {
+	fieldset {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	button {
+		grid-column: span 2;
+	}
 }

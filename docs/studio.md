@@ -26,10 +26,20 @@ For hosting, keep the extracted folder structure intact. Serve `.mjs` files as J
 
 **Privacy.** Studio reads your GLB in the browser. The ZIP contains the model itself, including embedded metadata. Before sharing, check [asset rights and credits](guide.md#asset-checklist), scrub private data from the original and export again.
 
+## Play GLB animations
+
+Open [Rotor in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor) or import a GLB with embedded animation clips. Studio and the exported viewer show **Animation** only for models with clips.
+
+1. The first clip starts paused at 1×. Press **Play** to watch the rings spin in **Orbit**.
+2. Choose **Pulse** under **Clip**. Change **Speed** from 0.25× to 2× or press **Pause** to inspect the motion.
+3. Choose **Download site** while the clip is playing to enable autoplay, or pause first to let visitors start it. Studio saves the clip index (`clip`), playback state (`playing`) and speed (`speed`) in `settings.json`.
+
+The exported page opens at the first frame of the saved clip. A reduced motion preference prevents autoplay. Visitors can still press **Play**.
+
 ## Controls
 
 - **Camera.** Drag to orbit. On touchscreens, swipe horizontally. Focus the preview and use the arrow keys, `+`, `-` or Home. **Azimuth** turns around the object. **Elevation** changes the viewing height.
-- **Motion.** Try **Auto rotate** or enable **Rotate on scroll** and scroll over the preview. Reduced motion suppresses both effects. Imported animation clips stay in their static pose.
+- **Motion.** Try **Auto rotate** or enable **Rotate on scroll** and scroll over the preview. Reduced motion suppresses both effects.
 - **Lighting.** Compare **Default**, **Soft fill** for gentle shadows and **Rim** for bright edges. **Intensity** adjusts the whole setup. The ZIP saves your choice.
 - **Finish.** Try **Matte** or **Chrome** and fine-tune the result. Changing color, metalness or roughness enables **Tint**. Name editable meshes or nodes `PaintBody` or `PaintTrim` to limit changes to those surfaces. The material name `Finish` also marks editable surfaces. If neither marker exists, the entire model changes. Names are case-sensitive.
 - **Explode.** Export separate top-level parts to spread them apart. A single merged mesh stays together.

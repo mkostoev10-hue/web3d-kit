@@ -49,6 +49,101 @@ test("accepts Blender and Three.js GLBs and counts scene instances", () => {
 	assert.equal(validateGLB(twice).triangles, 24);
 });
 
+test("clip times, channels and sample counts are checked before decoding", () => {
+	function animated(change = () => {}) {
+		return edit((doc, bin) => {
+			const offset = bin.length - 80;
+			bin.writeFloatLE(1, offset + 4);
+			const view =
+				doc.bufferViews.push({
+					buffer: 0,
+					byteOffset: offset,
+					byteLength: 80,
+				}) - 1;
+			const input =
+				doc.accessors.push({
+					bufferView: view,
+					type: "SCALAR",
+					componentType: 5126,
+					count: 2,
+				}) - 1;
+			const output =
+				doc.accessors.push({
+					bufferView: view,
+					byteOffset: 8,
+					type: "VEC3",
+					componentType: 5126,
+					count: 2,
+				}) - 1;
+			const sampler = { input, output };
+			const channel = { sampler: 0, target: { node: 0, path: "translation" } };
+			const clip = { channels: [channel], samplers: [sampler] };
+			doc.animations = [clip];
+			change({
+				clip,
+				channel,
+				sampler,
+				doc,
+				bin,
+				offset,
+				values: doc.accessors[output],
+			});
+		}, Buffer.alloc(80));
+	}
+	assert.equal(validateGLB(animated()).animations, 1);
+	const unbound = animated(({ channel }) => {
+		delete channel.target.node;
+	});
+	assert.equal(validateGLB(unbound).animations, 1);
+	assert.equal(validateGLB(unbound, { playableOnly: true }).animations, 0);
+	const single = animated(({ doc, sampler, values }) => {
+		doc.accessors[sampler.input].count = values.count = 1;
+	});
+	assert.equal(validateGLB(single, { playableOnly: true }).animations, 0);
+	assert.equal(
+		validateGLB(
+			animated(({ sampler, values }) => {
+				sampler.interpolation = "CUBICSPLINE";
+				values.count = 6;
+			}),
+		).animations,
+		1,
+	);
+	for (const change of [
+		({ channel }) => {
+			channel.target.node = 999;
+		},
+		({ channel }) => {
+			channel.target.path = "color";
+		},
+		({ clip }) => {
+			clip.parameters = {};
+		},
+		({ clip }) => {
+			clip.channels.push(clip.channels[0]);
+		},
+		({ values }) => {
+			values.count = 1;
+		},
+		({ sampler }) => {
+			sampler.interpolation = "cubic";
+		},
+		({ sampler }) => {
+			sampler.interpolation = "CUBICSPLINE";
+		},
+		({ doc, sampler }) => {
+			doc.accessors[sampler.input].normalized = true;
+		},
+		({ bin, offset }) => {
+			bin.writeFloatLE(0, offset + 4);
+		},
+		({ bin, offset }) => {
+			bin.writeFloatLE(-1, offset);
+		},
+	])
+		assert.throws(() => validateGLB(animated(change)));
+});
+
 test("bad magic, chunk types, boundaries, text and oversized input are rejected", () => {
 	for (const offset of [
 		0,

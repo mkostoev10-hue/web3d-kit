@@ -4,16 +4,16 @@
 
 **[Открыть демо](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Открыть Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Руководство](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Использовать шаблон](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [English](README.md)
 
-<a href="https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable">
+<a href="https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/tempo.webp">
-    <img src="docs/media/tempo.gif" width="100%" alt="Проигрыватель Tempo поворачивается и разделяется на пластинку, диск, тонарм и основание">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/rotor.webp">
+    <img src="docs/media/rotor.gif" width="100%" alt="Три вложенных кольца кинетической скульптуры Rotor вращаются вокруг разных осей">
   </picture>
 </a>
 
-[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.4](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.4.0)
+[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.5](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.5.0)
 
-**Попробуйте в 1.4.** Потяните ползунок **Assembly** у [проигрывателя Tempo](https://mkostoev10-hue.github.io/web3d-kit/gallery/?model=turntable). Затем откройте [колонку Cove в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker), сравните матовое покрытие с хромом при трёх схемах освещения и скачайте сайт со своими настройками.
+**Попробуйте в 1.5.** В [демо со скульптурой Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) нажмите **Play** и переключитесь с **Orbit** на **Pulse**. Обе анимации встроены в GLB. [Откройте Rotor в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor), выберите скорость и скачайте интерактивную страницу.
 
 ## Первый экспорт
 
@@ -95,7 +95,9 @@ npm run glb -- optimize models/kino.glb models/kino-small.glb
 | Показать устройство продукта                       | [Траектория камеры](studio.js) и [привязка к прокрутке](app.js) |
 | Изменить геометрию Kino 35                         | [Генератор](scripts/model.mjs) и [руководство](docs/guide.md)   |
 
-В `models/` лежат авторская GLB-модель и резервное изображение, в `fixtures/` находится куб из Blender. В [assets.json](assets.json) собраны ссылки на дополнительные ресурсы CC0. Демо загружает модели и библиотеки локально и использует системные шрифты.
+По умолчанию минимальный просмотрщик показывает [куб из Blender](fixtures/cube.glb). Добавьте к адресу `?animated=1`, чтобы загрузить [скульптуру Rotor](fixtures/rotor.glb). Её создаёт [скрипт rotor.mjs](scripts/rotor.mjs).
+
+В `models/` лежат авторская модель камеры и резервное изображение. В [assets.json](assets.json) собраны ссылки на дополнительные ресурсы CC0. Демо загружает модели и библиотеки локально и использует системные шрифты.
 
 ## Сборка и тесты
 

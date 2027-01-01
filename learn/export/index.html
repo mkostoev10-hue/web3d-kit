@@ -46,6 +46,7 @@
           <h2>Download the site</h2>
           <p>In <a href="../../studio/">Studio</a>, check the title, lighting and <a href="../#preview">mobile view</a>. Choose <strong>Download site</strong>, then extract <code>Web3D-site.zip</code> into an empty folder. Keep all the files together.</p>
           <p>If you only have a GLB from the gallery, choose <strong>Edit in Studio</strong> on the model’s gallery page to access the site export.</p>
+          <p>For a model with <a href="../#animation">animation clips</a>, pause before downloading to let visitors start the animation. Download while playing to enable autoplay. Visitors who prefer reduced motion always start paused and can press <strong>Play</strong>.</p>
         </section>
         <section id="preview">
           <h2>Preview over HTTP</h2>
@@ -61,7 +62,8 @@
           <h2>What’s in the ZIP?</h2>
           <ul>
             <li><code>index.html</code> holds the title, heading and player controls.</li>
-            <li><code>model.glb</code> contains your original 3D model. <code>settings.json</code> stores the initial view, lighting, material and motion settings.</li>
+            <li><code>model.glb</code> contains your original 3D model and any embedded clips.</li>
+            <li><code>settings.json</code> stores the initial view, lighting, material and motion settings, including the selected clip index (<code>clip</code>), playback state (<code>playing</code>) and speed (<code>speed</code>).</li>
             <li>The player scripts, stylesheet and <code>vendor/</code> folder run the page with local Three.js modules.</li>
             <li><code>README.md</code> explains the controls. Keep <code>LICENSE</code>, <code>THIRD_PARTY.md</code> and the library headers intact.</li>
           </ul>
@@ -87,7 +89,7 @@
     </div>
   </main>
   <footer class="wrap">
-    <span>Web3D Kit 1.4 guide</span>
+    <span>Web3D Kit 1.5 guide</span>
     <a href="#top">Back to top</a>
   </footer>
 </body>

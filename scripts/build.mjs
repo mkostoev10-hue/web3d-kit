@@ -33,6 +33,7 @@ for (const file of [
 	"models/kino.glb",
 	"models/poster.webp",
 	"fixtures/cube.glb",
+	"fixtures/rotor.glb",
 	"example/viewer.css",
 	"example/viewer.js",
 	"studio/catalog.mjs",

@@ -13,7 +13,7 @@ Start with [the small viewer](../example/viewer.js). It fits a static mesh aroun
 
 ## 2. Replace the cube
 
-Save your file as `models/product.glb`. Add that exact path alongside `models/kino.glb` in [the build list](../scripts/build.mjs). Keep `fixtures/cube.glb` for the regression suite. In `example/viewer.js`, replace the cube load and the orange recoloring block with this load.
+Save your file as `models/product.glb`. Add that exact path alongside `models/kino.glb` in [the build list](../scripts/build.mjs). Keep `fixtures/cube.glb` for the regression suite. In the static `else` branch of `example/viewer.js`, replace the cube load and the orange recoloring block with this load.
 
 ```js
 const { scene: model } = await new GLTFLoader().loadAsync(
@@ -31,7 +31,7 @@ Inside `example/index.html`, put a native button after the slider.
 <button type="button" id="copper">Use copper</button>
 ```
 
-Inside `start()`, after the initial `render()`, select a mesh you named `Housing` in Blender. Clone its single standard material so other meshes sharing it keep their finish.
+In that same branch, directly after `slider.oninput = render;`, select a mesh you named `Housing` in Blender. Clone its single standard material so other meshes sharing it keep their finish.
 
 ```js
 const housing = model.getObjectByName("Housing");

@@ -81,7 +81,18 @@ test("Rotor plays the GLB clips with a fixed camera and stops drawing on pause",
 	await clip.selectOption("Pulse");
 	await clip.selectOption("Orbit");
 	await speed.selectOption("2");
+	// Firefox may coalesce two preference changes within a single browser
+	// refresh. The paused animation clock does not advance native media events.
+	await page.evaluate(() => {
+		const motion = matchMedia("(prefers-reduced-motion: reduce)");
+		window.motionEnabled = new Promise((resolve) => {
+			motion.addEventListener("change", (event) => resolve(!event.matches), {
+				once: true,
+			});
+		});
+	});
 	await page.emulateMedia({ reducedMotion: "no-preference" });
+	expect(await page.evaluate(() => window.motionEnabled)).toBe(true);
 	await play.press("Enter");
 	await page.clock.runFor(64);
 	expect((await pose()).angle).toBeCloseTo(2 * frozen.angle, 2);

@@ -39,6 +39,7 @@ for (const file of [
 	"studio/catalog.mjs",
 	"studio/validate.mjs",
 	"studio/engine.mjs",
+	"studio/project.mjs",
 	"studio/hotspots.mjs",
 	"studio/hotspots.css",
 	"studio/editor.mjs",

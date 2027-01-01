@@ -16,7 +16,7 @@ npm run dev
 To use the registry **after the owner has published and verified this version**, run the following in the parent directory.
 
 ```sh
-npm create web3d-kit@1.6.0 my-scene
+npm create web3d-kit@1.7.0 my-scene
 cd my-scene
 npm ci --ignore-scripts
 npm run dev

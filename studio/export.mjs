@@ -25,7 +25,16 @@ export const PLAYER_FILES = Object.freeze({
 function serializeSettings(settings, defaults, hotspots) {
 	const clean = {};
 	for (const [key, fallback] of Object.entries(defaults)) {
-		const value = settings[key] ?? fallback;
+		const input = settings[key];
+		if (
+			(key === "clearcoat" || key === "clearcoatRoughness") &&
+			input !== undefined &&
+			(!Number.isFinite(input) || input < 0 || input > 1)
+		)
+			throw new Error(
+				"Invalid clearcoat settings. Reset the view and try again.",
+			);
+		const value = input ?? fallback;
 		if (
 			typeof value !== typeof fallback ||
 			(typeof value === "number" && !Number.isFinite(value)) ||
@@ -34,6 +43,14 @@ function serializeSettings(settings, defaults, hotspots) {
 			throw new Error("Invalid viewer settings. Reset the view and try again.");
 		}
 		clean[key] = value;
+	}
+	if (settings.rimColor !== undefined) {
+		if (
+			typeof settings.rimColor !== "string" ||
+			!/^#[0-9a-f]{6}$/i.test(settings.rimColor)
+		)
+			throw new Error("Invalid rim color. Reset the view and try again.");
+		clean.rimColor = settings.rimColor;
 	}
 	clean.hotspots = validateHotspots(hotspots);
 	return JSON.stringify(clean, null, 2);
@@ -111,10 +128,14 @@ export async function downloadSite(buffer, settings, title, hotspots = []) {
 	const archive = new Blob([zipSync(files, { level: 1 })], {
 		type: "application/zip",
 	});
+	downloadBlob(archive, "Web3D-site.zip");
+}
+
+export function downloadBlob(blob, filename) {
 	const link = document.createElement("a");
-	const url = URL.createObjectURL(archive);
+	const url = URL.createObjectURL(blob);
 	link.href = url;
-	link.download = "Web3D-site.zip";
+	link.download = filename;
 	document.body.append(link);
 	try {
 		link.click();

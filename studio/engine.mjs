@@ -9,6 +9,8 @@ export const DEFAULTS = Object.freeze({
 	tint: false,
 	metalness: 0.5,
 	roughness: 0.32,
+	clearcoat: 0,
+	clearcoatRoughness: 0.15,
 	light: 1,
 	lightPreset: 0,
 	azimuth: 25,
@@ -46,6 +48,8 @@ const limits = {
 	zoom: [0.5, 2],
 	metalness: [0, 1],
 	roughness: [0, 1],
+	clearcoat: [0, 1],
+	clearcoatRoughness: [0, 1],
 	explode: [0, 1],
 	speed: SPEED_RANGE,
 };
@@ -64,7 +68,7 @@ function environment(renderer) {
 }
 
 // A GLB may share geometry, materials and bitmap sources across its scenes.
-function release(scenes, closeImages = true) {
+function release(scenes, closeImages = true, materials = []) {
 	const resources = new Set();
 	const images = new Set();
 	for (const scene of scenes) {
@@ -84,6 +88,8 @@ function release(scenes, closeImages = true) {
 			}
 		});
 	}
+	// Inactive finishes share the mounted textures but own separate shader programs.
+	for (const material of materials) resources.add(material);
 	for (const item of resources) item.dispose();
 	if (closeImages) for (const image of images) image?.close?.();
 }
@@ -113,6 +119,16 @@ async function decode(buffer) {
 	} finally {
 		for (const url of blobs) URL.revokeObjectURL(url);
 	}
+}
+
+function finishCopy(material) {
+	if (!material.isMeshStandardMaterial || material.isMeshPhysicalMaterial)
+		return material.clone();
+	const copy = new T.MeshPhysicalMaterial();
+	// Standard.copy preserves all texture bindings but replaces the shader defines.
+	T.MeshStandardMaterial.prototype.copy.call(copy, material);
+	copy.defines.PHYSICAL = "";
+	return copy;
 }
 
 function prepare({ scene, scenes, parser, animations }) {
@@ -243,19 +259,24 @@ function prepare({ scene, scenes, parser, animations }) {
 	// Clone only the editable surfaces. Painted and unpainted parts can share a material.
 	const variants = new Map();
 	const rims = new Map();
+	const slots = [];
 	for (const mesh of meshes) {
-		function variant(material) {
+		function register(target, key) {
+			const material = target[key];
 			const isRim =
 				!paintAll && (mesh.name.startsWith("Rim") || material.name === "Rim");
-			if (!isRim && !paintAll && !paintable(mesh, material)) return material;
+			if (!isRim && !paintAll && !paintable(mesh, material)) return;
 			const list = isRim ? rims : variants;
-			if (!list.has(material)) list.set(material, material.clone());
-			return list.get(material);
+			if (!list.has(material))
+				list.set(material, isRim ? material.clone() : finishCopy(material));
+			slots.push({ target, key, isRim, material, copy: list.get(material) });
 		}
-		mesh.material = Array.isArray(mesh.material)
-			? mesh.material.map(variant)
-			: variant(mesh.material);
+		if (Array.isArray(mesh.material)) {
+			mesh.material = mesh.material.slice();
+			for (const index of mesh.material.keys()) register(mesh.material, index);
+		} else register(mesh, "material");
 	}
+	const materials = [...variants, ...rims].flat();
 
 	// Keep exploded offsets independent of animated local translations.
 	if (mixer) {
@@ -274,6 +295,7 @@ function prepare({ scene, scenes, parser, animations }) {
 		half,
 		arrange,
 		meshes,
+		materials,
 		skinned: meshes.filter((mesh) => mesh.isSkinnedMesh),
 		mixer,
 		names,
@@ -284,24 +306,27 @@ function prepare({ scene, scenes, parser, animations }) {
 			mixer.update(0);
 		},
 		finish(settings) {
-			for (const [original, m] of rims) {
-				if (settings.rimColor) m.color.set(settings.rimColor);
-				else m.color.copy(original.color);
+			for (const { target, key, isRim, material, copy } of slots) {
+				const edited = isRim ? settings.rimColor : settings.tint;
+				target[key] = edited ? copy : material;
 			}
-			for (const [original, m] of variants) {
-				if (settings.tint) m.color.set(settings.color);
-				else m.color.copy(original.color);
-				if ("metalness" in m) {
-					m.metalness = settings.tint ? settings.metalness : original.metalness;
-					m.roughness = settings.tint ? settings.roughness : original.roughness;
-				}
+			if (settings.rimColor)
+				for (const rim of rims.values()) rim.color.set(settings.rimColor);
+			if (!settings.tint) return;
+			for (const m of variants.values()) {
+				m.color.set(settings.color);
+				if (!m.isMeshPhysicalMaterial) continue;
+				m.metalness = settings.metalness;
+				m.roughness = settings.roughness;
+				m.clearcoat = settings.clearcoat;
+				m.clearcoatRoughness = settings.clearcoatRoughness;
 			}
 		},
 		dispose() {
 			mixer?.stopAllAction();
 			mixer?.uncacheRoot(scene);
 			pivot.removeFromParent();
-			release(scenes);
+			release(scenes, true, materials);
 		},
 	};
 }
@@ -575,6 +600,8 @@ export function createViewer(
 			"color" in patch ||
 			"metalness" in patch ||
 			"roughness" in patch ||
+			"clearcoat" in patch ||
+			"clearcoatRoughness" in patch ||
 			"rimColor" in patch
 		)
 			active?.finish(settings);
@@ -686,7 +713,7 @@ export function createViewer(
 			last = 0;
 			// Discard GPU handles before Three creates a new context. Keep CPU-side images.
 			studio.dispose();
-			release([scene], false);
+			release([scene], false, active?.materials);
 		},
 		{ signal },
 	);

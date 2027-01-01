@@ -1,0 +1,178 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import {
+	decodeProject,
+	encodeProject,
+	MAX_PROJECT_BYTES,
+} from "../studio/project.mjs";
+
+const buffer = Uint8Array.from(
+	readFileSync(new URL("../fixtures/cube.glb", import.meta.url)),
+).buffer;
+const settings = {
+	background: "#e1e9f5",
+	color: "#FF622E",
+	tint: true,
+	metalness: 0,
+	roughness: 0.5,
+	clearcoat: 1,
+	clearcoatRoughness: 0.12,
+	light: 3,
+	lightPreset: 2,
+	azimuth: -180,
+	elevation: 80,
+	zoom: 0.5,
+	explode: 0,
+	scroll: false,
+	spin: true,
+	clip: 0,
+	playing: false,
+	speed: 2,
+};
+const pin = {
+	point: [-0.4, 1, 0.2],
+	title: "Линза",
+	text: "<b>35 мм</b>\nf/2",
+};
+const data = { settings, hotspots: [pin], title: "Камера 📷" };
+const file = encodeProject({ buffer, ...data });
+
+// Build malformed metadata independently of the encoder's checks.
+function withMetadata(value, padding = 0) {
+	const json = new TextEncoder().encode(
+		JSON.stringify(value) + " ".repeat(padding),
+	);
+	const bytes = new Uint8Array(12 + json.length + buffer.byteLength);
+	bytes.set(new Uint8Array(file, 0, 8));
+	new DataView(bytes.buffer).setUint32(8, json.length, true);
+	bytes.set(json, 12);
+	bytes.set(new Uint8Array(buffer), 12 + json.length);
+	return bytes.buffer;
+}
+
+test("a project preserves UTF-8 captions, the full view and the original GLB", () => {
+	assert.equal(MAX_PROJECT_BYTES, 33 * 1024 * 1024);
+	assert.deepEqual(
+		[...new Uint8Array(file, 0, 8)],
+		[87, 69, 66, 51, 68, 0, 0, 1],
+	);
+	const offset = 12 + new DataView(file).getUint32(8, true);
+	assert.deepEqual(file.slice(offset), buffer);
+	const decoded = decodeProject(file);
+	assert.deepEqual(decoded, { buffer, ...data });
+	assert.deepEqual(encodeProject(decoded), file);
+	const empty = {
+		buffer,
+		...data,
+		hotspots: [],
+		settings: { ...settings, rimColor: "#334455" },
+	};
+	assert.deepEqual(decodeProject(encodeProject(empty)), empty);
+});
+
+test("rejects damaged headers, invalid UTF-8, malformed JSON and broken GLB bytes", () => {
+	for (const bad of [
+		null,
+		false,
+		{},
+		new Uint8Array(file),
+		buffer,
+		file.slice(0, 11),
+		file.slice(0, -1),
+	])
+		assert.throws(() => decodeProject(bad));
+	for (const offset of [
+		0,
+		5,
+		7,
+		8,
+		11,
+		12,
+		file.byteLength - buffer.byteLength,
+	]) {
+		const copy = file.slice(0);
+		new Uint8Array(copy)[offset] ^= 255;
+		assert.throws(() => decodeProject(copy));
+	}
+	const badText = file.slice(0);
+	const bytes = new Uint8Array(badText);
+	bytes[bytes.indexOf(0xd0, 12)] = 0xff;
+	assert.throws(() => decodeProject(badText), /metadata/);
+	assert.throws(() => decodeProject(withMetadata(data, 64 * 1024)), /project/);
+	const badJSON = file.slice(0);
+	new Uint8Array(badJSON)[12] = 91;
+	assert.throws(() => decodeProject(badJSON), /metadata/);
+	assert.throws(
+		() => decodeProject(new ArrayBuffer(MAX_PROJECT_BYTES + 1)),
+		/33 MiB/,
+	);
+	assert.throws(() => encodeProject({ ...data, buffer: file }), /GLB/);
+});
+
+test("a project requires known settings with valid types and model-compatible values", () => {
+	for (const value of [NaN, Infinity, -Infinity])
+		assert.throws(
+			() =>
+				encodeProject({
+					buffer,
+					...data,
+					settings: { ...settings, clearcoat: value },
+				}),
+			/settings/,
+		);
+	const missing = { ...settings };
+	delete missing.color;
+	for (const value of [
+		null,
+		[],
+		"view",
+		missing,
+		...[
+			{ unknown: 1 },
+			{ ["__proto__"]: {} },
+			{ constructor: true },
+			{ background: "#fff" },
+			{ rimColor: null },
+			{ tint: "true" },
+			{ light: -0.1 },
+			{ lightPreset: 3 },
+			{ lightPreset: 0.25 },
+			{ elevation: 81 },
+			{ azimuth: -181 },
+			{ zoom: "1" },
+			{ roughness: -1 },
+			{ metalness: 1.01 },
+			{ explode: null },
+			{ clearcoat: 2 },
+			{ clearcoatRoughness: false },
+			{ speed: 0.2 },
+			{ clip: 1 },
+			{ playing: true },
+			{ spin: 1 },
+		].map((patch) => ({ ...settings, ...patch })),
+	]) {
+		const invalid = { ...data, settings: value };
+		assert.throws(() => encodeProject({ buffer, ...invalid }));
+		assert.throws(() => decodeProject(withMetadata(invalid)));
+	}
+});
+
+test("missing or invalid project names and hotspots fail on both read and write", () => {
+	for (const patch of [
+		{ title: undefined },
+		{ title: 1 },
+		{ title: "  " },
+		{ title: "a".repeat(81) },
+		{ hotspots: undefined },
+		{ hotspots: null },
+		{ hotspots: Array(13).fill(pin) },
+		{ hotspots: [{ ...pin, point: [0, 1, 1001] }] },
+		{ hotspots: [{ ...pin, text: {} }] },
+		{ extra: true },
+	]) {
+		const invalid = { ...data, ...patch };
+		assert.throws(() => encodeProject({ buffer, ...invalid }));
+		assert.throws(() => decodeProject(withMetadata(invalid)));
+	}
+});

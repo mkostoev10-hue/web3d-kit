@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0) · 2027-01-02
+
+- Save a local `.web3d` file with your original GLB, scene settings, title and hotspots. Open it on another device or drop it back into Studio. An invalid file leaves the current scene intact.
+- Undo and redo up to 50 edits with the toolbar or keyboard. History stays in the current session.
+- Give [Flux](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car) a clear coat, adjust reflection sharpness and export the finish with the standalone site. Disabling Tint restores the model's own materials.
+
 ## [1.6.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.6.0) · 2027-01-02
 
 - Explore the two speaker drivers on [Cove](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and add up to 12 numbered hotspots to any model with a pointer or keyboard.

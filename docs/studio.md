@@ -12,6 +12,16 @@ Studio turns one self-contained 3D model into an interactive static page. You ca
 4. Select **Mobile preview** to check the crop in a narrow frame. Adjust **Zoom** if the subject clips. Switch back with **Fit preview**. Test on a physical phone separately.
 5. Choose **Download site**. Extract `Web3D-site.zip` into its own folder. The archive includes `index.html`, `model.glb`, `settings.json`, the viewer, its dependencies and notices.
 
+## Save and reopen a project
+
+1. Open the [Flux coupe in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car). Under **Material**, increase **Clearcoat** to add a glossy layer to the paint. Increase **Coat roughness** to soften its reflections. Both sliders run from 0 to 1 and enable **Tint**. **Roughness** controls the underlying paint.
+2. Compare the finish with **Undo** and **Redo**. Outside text fields, use Ctrl+Z and Ctrl+Shift+Z (⌘Z and ⌘Shift+Z on Mac).
+3. Choose **Save project** to download `Web3D-project.web3d`. To resume, choose **Open project** or drop the file onto Studio. The file contains the original GLB, site title, scene settings and hotspots. You can move it to another device without copying the GLB separately.
+
+Studio keeps up to 50 edits in memory, including changes to the camera, materials, playback settings, title and hotspots. Opening a model or project starts a new history. The project omits the edit history, preview size and current animation frame.
+
+Studio accepts projects up to 33 MiB. The embedded GLB must still meet the 32 MiB model limit. Use **Download site** when you need a ZIP with the viewer.
+
 ## Open the exported page
 
 In the extracted folder, next to `index.html`, start a local server with Python 3.
@@ -24,7 +34,7 @@ Open [the exported site](http://127.0.0.1:8000/). Check the title, finish and fr
 
 For hosting, keep the extracted folder structure intact. Serve `.mjs` files as JavaScript. Keep the license notices and set the canonical URL in `index.html` once the public address is known.
 
-**Privacy.** Studio reads your GLB in the browser. The ZIP contains the model itself, including embedded metadata. Before sharing, check [asset rights and credits](guide.md#asset-checklist), scrub private data from the original and export again.
+**Privacy.** Studio reads files locally. Anyone with the project or ZIP can access the original GLB and its embedded metadata. Check [asset rights and credits](guide.md#asset-checklist). Remove private information from the model, title and hotspot text before saving a copy to share.
 
 ## Label product details
 
@@ -34,7 +44,7 @@ Open the [Cove speaker in Studio](https://mkostoev10-hue.github.io/web3d-kit/stu
 2. Give the hotspot a title of up to 80 characters and a description of up to 360. You can add up to 12 hotspots. To remove one, select it and choose **Delete hotspot**.
 3. Choose **Download site**. On the exported page, select a number to read the label. Press Escape or select the same number again to close it.
 
-Hotspots stay at fixed positions on the model. They turn with the model but do not follow individual parts during animation or **Explode**. Check the placement from several angles. **Reset** keeps your hotspots. Loading another model replaces them, so download your site first.
+Hotspots stay at fixed positions on the model. They turn with the model but do not follow individual parts during animation or **Explode**. Check the placement from several angles. **Reset** keeps your hotspots. Loading another model replaces them, so save your project first.
 
 ## Play GLB animations
 
@@ -52,6 +62,7 @@ The exported page opens at the first frame of the saved clip. A reduced motion p
 - **Motion.** Try **Auto rotate** or enable **Rotate on scroll** and scroll over the preview. Reduced motion suppresses both effects.
 - **Lighting.** Compare **Default**, **Soft fill** for gentle shadows and **Rim** for bright edges. **Intensity** adjusts the whole setup. The ZIP saves your choice.
 - **Finish.** Try **Matte** or **Chrome** and fine-tune the result. Changing color, metalness or roughness enables **Tint**. Name editable meshes or nodes `PaintBody` or `PaintTrim` to limit changes to those surfaces. The material name `Finish` also marks editable surfaces. If neither marker exists, the entire model changes. Names are case-sensitive.
+- **Clearcoat.** Increase **Clearcoat** above zero before adjusting **Coat roughness**. **Matte** and **Chrome** reset the coat. Unlit materials (`KHR_materials_unlit`) accept color changes but show no clearcoat highlights.
 - **Explode.** Export separate top-level parts to spread them apart. A single merged mesh stays together.
 - **Reset.** Restore the scene defaults while keeping the selected model, title and preview size.
 

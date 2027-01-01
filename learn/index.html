@@ -40,6 +40,7 @@
         <a href="#finish">Lighting and finish</a>
         <a href="#motion">Motion</a>
         <a href="#preview">Mobile preview</a>
+        <a href="#project">Save a project</a>
         <a href="#hotspots">Hotspots</a>
         <a href="#animation">GLB animation</a>
         <a href="#gallery">Gallery models</a>
@@ -79,6 +80,12 @@
           <p>Choose <strong>Mobile preview</strong> above the model. If the strap touches the edge, reduce <strong>Zoom</strong>. Switch back with <strong>Fit preview</strong>. Check the exported page on a real phone, too.</p>
           <p>Happy with the framing? Choose <strong>Download site</strong>, then <a href="./export/">preview the exported page</a>.</p>
         </section>
+        <section id="project">
+          <h2>Save and reopen a project</h2>
+          <p>Try the <a href="../studio/?model=car">Flux coupe in Studio</a>. Under <strong>Material</strong>, raise <strong>Clearcoat</strong> to add a glossy layer to the paint. Increase <strong>Coat roughness</strong> for softer reflections. Compare the result with <strong>Undo</strong> and <strong>Redo</strong>.</p>
+          <p>Choose <strong>Save project</strong> to download <code>Web3D-project.web3d</code>. Choose <strong>Open project</strong> or drop the file onto Studio to restore the original GLB, title, settings and hotspots. Check the model metadata and labels before sharing the file.</p>
+          <p>Studio keeps up to 50 edits in memory. Opening a model or project clears that history. Save before switching models.</p>
+        </section>
         <section id="hotspots">
           <h2>Label product details</h2>
           <p>Open the <a href="../studio/?model=speaker">Cove speaker in Studio</a>. Select a number on the speaker or a title in the <strong>Hotspots</strong> list. Edit <strong>Title</strong> and <strong>Description</strong> to explain a feature.</p>
@@ -106,6 +113,7 @@
         </section>
         <section id="imports">
           <h2>Fix a failed import</h2>
+          <p>For a saved project, select the complete <code>.web3d</code> file (up to 33 MiB) with <strong>Open project</strong>. The embedded model must meet the GLB limits below.</p>
           <p>Export a self-contained GLB 2.0 with one binary chunk. Embed the geometry and PNG or JPEG images. Remove external references and data URLs. Turn off Draco, Meshopt and GPU instancing.</p>
           <details>
             <summary>Check the import limits</summary>
@@ -122,7 +130,7 @@
     </div>
   </main>
   <footer class="wrap">
-    <span>Web3D Kit 1.6 guide</span>
+    <span>Web3D Kit 1.7 guide</span>
     <a href="#top">Back to top</a>
   </footer>
 </body>

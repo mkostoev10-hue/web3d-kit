@@ -111,6 +111,7 @@ fieldset:disabled {
 header,
 .brand,
 .files,
+.history,
 .scene-head,
 .scene-foot,
 .hint,
@@ -168,13 +169,13 @@ h1 {
 .files button {
 	padding: 0 18px;
 	min-height: 42px;
+	color: #164d88;
 }
 #import {
 	background: #ffffffa8;
 	box-shadow:
 		0 1px 4px #253d630d,
 		inset 0 0 0 1px #fff;
-	color: #164d88;
 }
 #export {
 	background: linear-gradient(#127df5, #0862cf);
@@ -436,13 +437,24 @@ aside {
 	margin: 0 calc(-1 * var(--gutter));
 	padding: 0 var(--gutter);
 	height: 62px;
-	background: #f7fbffc7;
+	background: #f7fbfff2;
 	backdrop-filter: blur(24px);
 }
 h2 {
 	font-size: 21px;
 	letter-spacing: -0.042em;
 	font-weight: 660;
+}
+.history {
+	margin-left: auto;
+	margin-right: 10px;
+	color: #164d88;
+}
+.history button {
+	width: 40px;
+}
+:where(.history) button:disabled {
+	opacity: 0.38;
 }
 #reset,
 #rotor {
@@ -558,6 +570,9 @@ h3 + div {
 	display: grid;
 	grid-template-columns: 80px minmax(0, 1fr) 48px;
 	gap: 10px;
+}
+#finish .line {
+	grid-template-columns: 108px minmax(0, 1fr) 48px;
 }
 input[type="range"] {
 	--bar: linear-gradient(
@@ -722,7 +737,7 @@ input[type="checkbox"]:checked::after {
 	}
 }
 @media (hover: hover) {
-	#import:enabled:hover,
+	:where(.files, .history) button:enabled:hover,
 	#gallery:hover,
 	#rotor:hover,
 	#add-hotspot:enabled[aria-pressed="false"]:hover,
@@ -762,6 +777,11 @@ input[type="checkbox"]:checked::after {
 @media (prefers-reduced-motion: reduce) {
 	.reduced {
 		display: block;
+	}
+}
+@media (max-width: 1000px) {
+	.wide {
+		display: none;
 	}
 }
 @media (max-width: 940px), (max-height: 670px) {
@@ -806,9 +826,7 @@ input[type="checkbox"]:checked::after {
 	}
 }
 @media (max-width: 815px) {
-	#import span,
-	#gallery span,
-	.wide {
+	#gallery span {
 		display: none;
 	}
 	#gallery {
@@ -818,9 +836,6 @@ input[type="checkbox"]:checked::after {
 	}
 	header {
 		gap: 5px;
-	}
-	#import {
-		width: 39px;
 	}
 	.devices {
 		padding: 3px;
@@ -878,6 +893,23 @@ input[type="checkbox"]:checked::after {
 		min-height: 44px;
 	}
 }
+@media (max-width: 660px) {
+	.files button span {
+		display: none;
+	}
+	.files button {
+		width: 40px;
+		min-height: 40px;
+	}
+	.files {
+		gap: 3px;
+	}
+}
+@media (max-width: 430px) {
+	.brand span {
+		display: none;
+	}
+}
 @media (max-width: 815px) and (orientation: landscape) {
 	main {
 		grid-template-columns: minmax(0, 1fr) min(49vw, 310px);
@@ -903,9 +935,6 @@ input[type="checkbox"]:checked::after {
 	.files button {
 		padding: 0 10px;
 	}
-	#export svg {
-		display: none;
-	}
 	.brand,
 	h1 {
 		font-size: 17px;
@@ -927,11 +956,14 @@ input[type="checkbox"]:checked::after {
 	}
 }
 @media (max-width: 355px) {
-	.brand img {
-		display: none;
+	.history {
+		margin-right: 0;
 	}
-	#export {
-		font-size: 13px;
+	.files button {
+		width: 38px;
+	}
+	#finish .line {
+		gap: 6px;
 	}
 	.hint,
 	#metrics {

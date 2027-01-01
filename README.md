@@ -4,13 +4,15 @@
 
 **[Live demo](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Open Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Guides](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Use this template](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [По-русски](README.ru.md)
 
-<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker">
-  <img src="docs/media/cove-pins.webp" width="100%" alt="Cove speaker in Studio with numbered hotspots on the woofer and tweeter and a description open">
+<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car">
+  <img src="docs/media/studio17.webp" width="100%" alt="Flux coupe in Studio with controls for editing the scene and saving the project">
 </a>
 
-[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.6](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.6.0)
+[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.7](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0)
 
-**Try 1.6.** Open the [Cove speaker in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker). Select the **Woofer** hotspot, edit its **Description** and choose **Download site**. Visitors can select the numbered markers to read about each part.
+**Try 1.7.** Open the [Flux coupe in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car). Increase **Clearcoat** and compare the reflections with **Undo** and **Redo**. Choose **Save project** to download a `.web3d` file. Use **Open project** to resume editing later, even on another device.
+
+**Hotspots.** Select **Woofer** on the [Cove speaker](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and edit its description.
 
 **GLB animation.** Press **Play** on [Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1), switch from **Orbit** to **Pulse** and [set the speed in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor).
 
@@ -20,7 +22,7 @@
 2. Drag to choose a viewing angle, adjust **Intensity** and check **Mobile preview**.
 3. Select **Download site**. Extract `Web3D-site.zip` and [serve the folder over HTTP](docs/studio.md#open-the-exported-page).
 
-The ZIP includes your model, settings and viewer. Check the model and its metadata before sharing.
+The ZIP includes the viewer. Both the ZIP and the [editable project](docs/studio.md#save-and-reopen-a-project) contain the original GLB, its metadata, the page title, settings and hotspots. Check for private information before sharing either file.
 
 ## Eight interactive examples
 

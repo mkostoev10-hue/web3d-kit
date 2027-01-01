@@ -2,6 +2,8 @@
 
 The extracted folder is a static website. It includes your model, the saved view and local Three.js modules. No build step or external CDN is needed.
 
+To keep editing in Studio, save a separate `.web3d` project. The website ZIP does not contain that project file.
+
 ## Preview
 
 Extract the whole ZIP. If Python 3 is installed, open a terminal in this folder and run
@@ -26,6 +28,8 @@ Open [the local player](http://127.0.0.1:8000/). A WebGL 2 browser and an HTTP o
 Everything in this folder, including the original `model.glb` and its metadata, is downloadable once hosted. Check ownership, attribution and private information first. The included license covers the player and original Web3D Kit assets. Imported models and textures keep their own licenses. Keep [LICENSE](LICENSE), [third-party notices](THIRD_PARTY.md) and library headers intact. The export uses Three.js. It does not ship GSAP or the editor.
 
 Use a static host that serves `.mjs` and `.js` as JavaScript. Preserve the directory layout. Set the canonical URL in `index.html` when the final public address is known. The page title and heading can be edited there. Edit `settings.json` to change the initial view. The optional `lightPreset` number selects default lighting (0), soft fill (1) or rim lighting (2).
+
+With `tint` enabled, `clearcoat` controls the strength of the glossy top layer and `clearcoatRoughness` softens its reflections. Both accept numbers from 0 to 1 and default to 0 and 0.15 respectively.
 
 For animated models, `clip` is the zero-based index in the clip menu, `playing` enables autoplay and `speed` is a multiplier from 0.25 to 2. Older settings default to the first clip, paused at normal speed.
 

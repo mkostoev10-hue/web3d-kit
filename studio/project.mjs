@@ -1,0 +1,97 @@
+import { validateHotspots } from "./hotspots.mjs";
+import { validateGLB } from "./validate.mjs";
+
+export const MAX_PROJECT_BYTES = 33 * 1024 * 1024;
+const maxMetadata = 64 * 1024;
+const header = 12;
+const encoder = new TextEncoder();
+const magic = encoder.encode("WEB3D\0\0");
+const version = 1;
+
+const color = (v) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
+const boolean = (v) => typeof v === "boolean";
+const range = (min, max) => (v) => Number.isFinite(v) && v >= min && v <= max;
+const unit = range(0, 1);
+
+// Version 1 stores a complete view, independent of future engine defaults.
+const schema = {
+	background: color,
+	color,
+	rimColor: color,
+	tint: boolean,
+	metalness: unit,
+	roughness: unit,
+	clearcoat: unit,
+	clearcoatRoughness: unit,
+	light: range(0, 3),
+	lightPreset: (v) => Number.isInteger(v) && v >= 0 && v <= 2,
+	azimuth: range(-180, 180),
+	elevation: range(-80, 80),
+	zoom: range(0.5, 2),
+	explode: unit,
+	scroll: boolean,
+	spin: boolean,
+	clip: (v, count) => Number.isInteger(v) && v >= 0 && v < Math.max(1, count),
+	playing: (v, count) => boolean(v) && (!v || count > 0),
+	speed: range(0.25, 2),
+};
+
+function check(ok) {
+	if (!ok)
+		throw new Error("Invalid Web3D project. Choose a complete .web3d file.");
+}
+
+function metadata(buffer, data) {
+	check(data && typeof data === "object" && Object.keys(data).length === 3);
+	const { title, settings, hotspots } = data;
+	check(typeof title === "string" && title.length <= 80 && title.trim());
+	check(Array.isArray(hotspots));
+	check(settings && typeof settings === "object" && !Array.isArray(settings));
+	const { animations } = validateGLB(buffer, { playableOnly: true });
+	const clean = {};
+	for (const [key, value] of Object.entries(settings)) {
+		if (!Object.hasOwn(schema, key) || !schema[key](value, animations))
+			throw new Error("Invalid Web3D project settings.");
+		clean[key] = value;
+	}
+	for (const key of Object.keys(schema))
+		if (key !== "rimColor" && !Object.hasOwn(clean, key))
+			throw new Error("Incomplete Web3D project settings.");
+	return { title, settings: clean, hotspots: validateHotspots(hotspots) };
+}
+
+// WEB3D + two reserved zero bytes + version + uint32 LE JSON size + UTF-8 JSON + GLB.
+export function encodeProject({ buffer, ...data }) {
+	const json = encoder.encode(JSON.stringify(metadata(buffer, data)));
+	const size = header + json.length + buffer.byteLength;
+	check(json.length <= maxMetadata && size <= MAX_PROJECT_BYTES);
+	const file = new Uint8Array(size);
+	file.set(magic);
+	file[7] = version;
+	new DataView(file.buffer).setUint32(8, json.length, true);
+	file.set(json, header);
+	file.set(new Uint8Array(buffer), header + json.length);
+	return file.buffer;
+}
+
+export function decodeProject(file) {
+	check(file instanceof ArrayBuffer && file.byteLength >= header);
+	if (file.byteLength > MAX_PROJECT_BYTES)
+		throw new Error("Choose a Web3D project no larger than 33 MiB.");
+	const bytes = new Uint8Array(file);
+	check(magic.every((byte, i) => bytes[i] === byte));
+	if (bytes[7] !== version)
+		throw new Error("Unsupported Web3D project version.");
+	const length = new DataView(file).getUint32(8, true);
+	const end = header + length;
+	check(length <= maxMetadata && end < bytes.length);
+	let data;
+	try {
+		const decoder = new TextDecoder("utf-8", { fatal: true });
+		data = JSON.parse(decoder.decode(bytes.subarray(header, end)));
+	} catch {
+		throw new Error("Invalid Web3D project metadata.");
+	}
+	const buffer = file.slice(end);
+	return { buffer, ...metadata(buffer, data) };
+}

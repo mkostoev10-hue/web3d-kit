@@ -15,13 +15,22 @@
 <body>
 <div class="studio">
   <header>
-    <a class="brand" href="../" aria-label="Web3D Kit home"><img src="../mark.svg" width="30" height="30" alt="">Web3D</a>
+    <a class="brand" href="../" aria-label="Web3D Kit home"><img src="../mark.svg" width="30" height="30" alt=""><span>Web3D</span></a>
     <h1>Studio</h1>
     <a hidden id="gallery" href="../gallery/" title="Template gallery" aria-label="Template gallery">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
       <span>Gallery</span>
     </a>
     <div class="files">
+      <input hidden id="project-file" type="file" accept=".web3d" aria-label="Select a Web3D project">
+      <button type="button" id="open-project" disabled aria-label="Open project" title="Open a local .web3d project up to 33 MiB">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z"/></svg>
+        <span>Open<span class="wide"> project</span></span>
+      </button>
+      <button type="button" id="save-project" disabled aria-label="Save project" title="Save this scene as a .web3d project">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v6h7V3M7 21v-8h10v8"/></svg>
+        <span>Save<span class="wide"> project</span></span>
+      </button>
       <input hidden id="file" type="file" accept=".glb" aria-label="Select a GLB file">
       <button type="button" id="import" disabled aria-label="Import GLB" title="Import a local .glb file up to 32 MiB">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
@@ -60,11 +69,19 @@
         </div>
         <p id="metrics"></p>
       </div>
-      <div class="drop">Drop one GLB here <small>Up to 32 MiB · Stays on this device</small></div>
+      <div class="drop">Drop a GLB or Web3D project here <small>GLB up to 32 MiB · Project up to 33 MiB</small></div>
     </section>
     <aside aria-labelledby="panel-heading">
       <div class="panel-head">
         <h2 id="panel-heading">Inspector</h2>
+        <div class="history">
+          <button type="button" id="undo" disabled aria-label="Undo" title="Undo (Ctrl/⌘ Z)" aria-keyshortcuts="Control+Z Meta+Z">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg>
+          </button>
+          <button type="button" id="redo" disabled aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6H10a7 7 0 0 0-7 7v2"/></svg>
+          </button>
+        </div>
         <button type="button" id="reset" disabled title="Reset all scene settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 2.6 7"/></svg>Reset
         </button>
@@ -103,7 +120,7 @@
               </button>
             </div>
             <label>Title<input id="hotspot-title" type="text" maxlength="80" dir="auto" autocomplete="off"></label>
-            <label>Description<textarea id="hotspot-text" rows="2" maxlength="360" dir="auto"></textarea></label>
+            <label>Description<textarea id="hotspot-text" rows="3" maxlength="360" dir="auto"></textarea></label>
           </div>
         </section>
         <section>
@@ -145,7 +162,7 @@
           <p class="reduced">Your device prefers reduced motion. Automatic movement may be limited.</p>
         </section>
       </fieldset>
-      <p class="note">Drop one self-contained GLB up to 32 MiB. Edits stay local. Only share models you have rights to distribute.</p>
+      <p class="note">Drop a self-contained GLB up to 32 MiB or a .web3d project up to 33 MiB. Edits stay local. Only share models you have rights to distribute.</p>
     </aside>
   </main>
 </div>

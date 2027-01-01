@@ -4,13 +4,15 @@
 
 **[Открыть демо](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Открыть Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Руководство](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Использовать шаблон](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [English](README.md)
 
-<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker">
-  <img src="docs/media/cove-pins.webp" width="100%" alt="Колонка Cove в Studio с пронумерованными метками на динамиках и открытым описанием">
+<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car">
+  <img src="docs/media/studio17.webp" width="100%" alt="Купе Flux в Studio, настройки сцены и кнопка сохранения проекта">
 </a>
 
-[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.6](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.6.0)
+[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.7](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0)
 
-**Попробуйте в 1.6.** Откройте [колонку Cove в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker). Выберите метку **Woofer**, измените описание (**Description**) и нажмите **Download site**. На готовой странице посетители смогут нажимать на номера и читать о каждой детали.
+**Попробуйте в 1.7.** Откройте [купе Flux в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car). Увеличьте **Clearcoat** и сравните отражения с помощью **Undo** и **Redo**. Нажмите **Save project**, чтобы скачать файл `.web3d`. Чтобы продолжить на другом устройстве, откройте его в Studio через **Open project**.
+
+**Метки.** Выберите **Woofer** на [колонке Cove](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) и измените описание динамика.
 
 **Анимация GLB.** В [демо Rotor](https://mkostoev10-hue.github.io/web3d-kit/example/?animated=1) нажмите **Play**, переключитесь с **Orbit** на **Pulse** и [настройте скорость в Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=rotor).
 
@@ -20,7 +22,7 @@
 2. Поверните часы, настройте яркость света (**Intensity**) и проверьте, как выглядит сцена на узком экране (**Mobile preview**).
 3. Нажмите **Download site**. Распакуйте `Web3D-site.zip` и [откройте сайт через HTTP-сервер](docs/studio.ru.md#как-открыть-готовую-страницу).
 
-В архив входят модель, настройки и просмотрщик. Перед публикацией проверьте содержимое модели и её метаданные.
+В ZIP входит просмотрщик. И архив, и [файл проекта](docs/studio.ru.md#как-сохранить-и-открыть-проект) содержат исходный GLB со всеми метаданными, заголовок страницы, настройки и метки. Перед передачей файлов проверьте, нет ли в них личных данных.
 
 ## Восемь интерактивных примеров
 

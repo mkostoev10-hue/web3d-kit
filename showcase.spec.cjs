@@ -32,6 +32,8 @@ test("tour, materials, orbit, zoom, keyboard and guide work under a project path
 				),
 		);
 		return page.screenshot({
+			// Isolate the model from one-level color shifts in Chromium's CSS backdrop.
+			style: "canvas { background: white; }",
 			clip: {
 				x: box.x + box.width * 0.1,
 				y: box.y + box.height * 0.1,

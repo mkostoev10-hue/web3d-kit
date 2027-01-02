@@ -51,6 +51,10 @@ The project limit is 33 MiB. Studio reads 1.7 projects. Files with the new scene
 
 ## Open the exported page
 
+For a quick review in the local preview, choose **Offline preview → Save HTML**. Open `Web3D-preview.html` directly in a modern desktop browser. The single file contains the player, model, tour, finishes, any image pixels and notices. The model works with the network disconnected. The HTML uses more space than the ZIP because it embeds the assets as text. Keep your `.web3d` project for editing. Only open HTML exports from sources you trust.
+
+### Serve the ZIP
+
 In the extracted folder, next to `index.html`, start a local server with Python 3.
 
 ```sh
@@ -61,7 +65,7 @@ Open [the exported site](http://127.0.0.1:8000/). Check the title, finish and fr
 
 For hosting, keep the extracted folder structure intact. Serve `.mjs` files as JavaScript. Keep the license notices and set the canonical URL in `index.html` once the public address is known.
 
-**Privacy.** Studio reads files locally. The ZIP and project contain model data that can include private metadata and hidden geometry. Imported textures and panoramas are stored as pixels, without the source filenames or EXIF tags. Check [asset rights and credits](guide.md#asset-checklist), model metadata, visible content, titles, shot names, finish names and captions. Clear local drafts on a shared device.
+**Privacy.** Studio reads files locally. The offline page, ZIP and project contain model data that can include private metadata and hidden geometry. Imported textures and panoramas are stored as pixels, without the source filenames or EXIF tags. Check [asset rights and credits](guide.md#asset-checklist), model metadata, visible content, titles, shot names, finish names and captions. Clear local drafts on a shared device.
 
 ## Label product details
 

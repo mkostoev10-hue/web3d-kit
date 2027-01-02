@@ -34,7 +34,11 @@ function theme(color) {
 }
 
 async function local(path) {
-	const response = await fetch(path, { redirect: "error" });
+	const asset = document.getElementById(`embedded-${path.slice(2)}`);
+	const response = await fetch(asset ? asset.textContent : path, {
+		redirect: "error",
+	});
+	asset?.remove();
 	if (!response.ok) throw new Error("Missing player file.");
 	return response;
 }

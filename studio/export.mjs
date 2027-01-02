@@ -109,6 +109,7 @@ export async function downloadSite(
 	hotspots = [],
 	edits = {},
 	poster,
+	format = "zip",
 ) {
 	const { animations } = validateGLB(buffer, { playableOnly: true });
 	validateLighting(settings);
@@ -144,12 +145,10 @@ export async function downloadSite(
 		edits,
 		descriptors,
 	);
-	const { strToU8, zipSync } = await import(
-		"three/addons/libs/fflate.module.js"
-	);
+	const encoder = new TextEncoder();
 	const files = {
-		"model.glb": [new Uint8Array(buffer), { level: 0 }],
-		"settings.json": strToU8(json),
+		"model.glb": new Uint8Array(buffer),
+		"settings.json": encoder.encode(json),
 	};
 	if (descriptors.length) files["maps.bin"] = packMaps(edits.maps);
 	if (poster) {
@@ -159,15 +158,12 @@ export async function downloadSite(
 			poster.size > 8 * 1024 * 1024
 		)
 			throw new Error("Invalid preview image.");
-		files["poster.jpg"] = [
-			new Uint8Array(await poster.arrayBuffer()),
-			{ level: 0 },
-		];
+		files["poster.jpg"] = new Uint8Array(await poster.arrayBuffer());
 	}
 	await Promise.all(
 		Object.entries(PLAYER_FILES).map(async ([key, path]) => {
 			const text = await readFile(path);
-			files[key] = strToU8(
+			files[key] = encoder.encode(
 				key === "index.html"
 					? text
 							.replace(
@@ -181,6 +177,14 @@ export async function downloadSite(
 			);
 		}),
 	);
+	if (format === "html") {
+		const { offlinePage } = await import("./offline.mjs");
+		downloadBlob(await offlinePage(files), "Web3D-preview.html");
+		return;
+	}
+	const { zipSync } = await import("three/addons/libs/fflate.module.js");
+	for (const file of ["model.glb", "poster.jpg"])
+		if (files[file]) files[file] = [files[file], { level: 0 }];
 	const archive = new Blob([zipSync(files, { level: 1 })], {
 		type: "application/zip",
 	});

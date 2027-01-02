@@ -907,12 +907,14 @@ byId("save-project").onclick = async () => {
 	}
 };
 
-byId("export").onclick = async () => {
+byId("export").onclick = () => saveSite("zip");
+byId("save-html").onclick = () => saveSite("html");
+async function saveSite(format) {
 	if (!source || busy || lost) return;
 	tourUI.stop();
 	busy = true;
 	updateControls();
-	notify("Preparing ZIP…");
+	notify(format === "html" ? "Preparing offline page…" : "Preparing ZIP…");
 	try {
 		const { downloadSite } = await import("./export.mjs");
 		await downloadSite(
@@ -922,16 +924,21 @@ byId("export").onclick = async () => {
 			hotspots,
 			{ ...edits(), maps },
 			await viewer.poster(),
+			format,
 		);
 		busy = false;
-		notify("ZIP ready. See the included instructions to run your site.");
+		notify(
+			format === "html"
+				? "Open the downloaded HTML file in a browser."
+				: "ZIP ready. See the included instructions to run your site.",
+		);
 	} catch (error) {
 		notify(`Download failed. ${error.message}`, true);
 	} finally {
 		busy = false;
 		updateControls();
 	}
-};
+}
 
 byId("save-poster").onclick = async () => {
 	if (!source || busy || lost) return;

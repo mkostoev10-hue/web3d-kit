@@ -14,7 +14,7 @@ The maintainer should acknowledge the report privately, reproduce it in isolatio
 
 - Everything copied into `dist/` is public once deployed. Browser code cannot protect credentials.
 - Review GLB sources, embedded files, external URLs, sizes and licenses. Use trusted, local assets.
-- Review all models, including hidden parts, embedded metadata and texture content. Hiding an object keeps it in the GLB. Check imported images, panoramas, poster, hotspot text and shot names before sharing a ZIP or project. Review third-party site exports as executable JavaScript before hosting them.
+- Review all models, including hidden parts, embedded metadata and texture content. Hiding an object keeps it in the GLB. Check imported images, panoramas, poster, hotspot text and shot names before sharing an offline HTML file, ZIP or project. Review third-party site exports as executable JavaScript before hosting them.
 - Local drafts use browser storage when explicitly enabled. Clear the draft on shared devices. Wait until saving finishes before closing or refreshing a tab. Keep a separate project file for recovery.
 - The included loopback server is a development tool. Deploy the static output through a production host.
 - Keep Actions permissions minimal. Never expose credentials to untrusted pull requests. Review dependency and workflow updates before merging.

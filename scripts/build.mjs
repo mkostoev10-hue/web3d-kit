@@ -60,6 +60,7 @@ for (const file of [
 	"studio/draft.mjs",
 	"studio/editor.css",
 	"studio/export.mjs",
+	"studio/offline.mjs",
 	"studio/player/player.css",
 	"studio/player/player.mjs",
 	"studio/player/README.md",

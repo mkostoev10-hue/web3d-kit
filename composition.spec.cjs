@@ -1,5 +1,6 @@
 const { readFile } = require("node:fs/promises");
 const { extname } = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { test, expect } = require("@playwright/test");
 
 async function download(page, button) {
@@ -86,6 +87,61 @@ async function loadCube(page) {
 	await expect(ready).toHaveAttribute("data-source", "local");
 	return cube;
 }
+
+test("one HTML file plays the real scene offline with safe titles, choices and a tour", async ({
+	page,
+	context,
+}, testInfo) => {
+	test.setTimeout(60000);
+	await page.goto("studio/?scene=lacquer");
+	await expect(page.locator("body[data-ready]")).toHaveAttribute(
+		"data-source",
+		"lacquer",
+		{ timeout: 15000 },
+	);
+	const title = 'A & B </title><b>text</b> $& src="./poster.jpg"';
+	await page.locator("#title").fill(title);
+	const pending = page.waitForEvent("download");
+	await page.locator("#save-html").click();
+	const download = await pending;
+	expect(download.suggestedFilename()).toBe("Web3D-preview.html");
+	const file = testInfo.outputPath("private preview.html");
+	await download.saveAs(file);
+	const offline = await context.newPage();
+	const errors = [];
+	offline.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
+	offline.on("console", (m) => {
+		if (m.type() === "error") errors.push(m.text().slice(0, 200));
+	});
+	offline.on("request", (request) => {
+		if (/^https?:/.test(request.url()))
+			errors.push("Unexpected remote request");
+	});
+	await context.setOffline(true);
+	await offline.goto(pathToFileURL(file).href);
+	await expect(offline.locator("body[data-ready]")).toBeVisible({
+		timeout: 15000,
+	});
+	await expect(offline.getByRole("heading")).toHaveText(title);
+	await expect(offline.locator("h1 b")).toHaveCount(0);
+	await expect(offline.locator("#finish-label")).toHaveText("Cobalt");
+	await offline.getByRole("button", { name: "Forest" }).press("Enter");
+	await expect(offline.locator("#finish-label")).toHaveText("Forest");
+	await offline.locator("#tour-step").selectOption("1");
+	await expect(offline.locator("#angle")).toHaveValue("90");
+	await expect(offline.locator("#finish-label")).toHaveText("Forest");
+	const checked = await offline.evaluate(() => {
+		const notes = document.querySelector("#web3d-notices").content.textContent;
+		return Boolean(
+			document.querySelector("canvas").getContext("webgl2") &&
+				document.querySelector("#poster").naturalWidth &&
+				notes.includes("MIT License") &&
+				notes.includes("Three.js"),
+		);
+	});
+	expect(checked).toBe(true);
+	expect(errors).toEqual([]);
+});
 
 test("a portable JPEG is available on its own and in an export without WebGL", async ({
 	page,

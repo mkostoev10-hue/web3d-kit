@@ -46,6 +46,7 @@ export const sources = [
 	"studio/hotspots.mjs",
 	"studio/hotspots.css",
 	"studio/export.mjs",
+	"studio/offline.mjs",
 	"studio/index.html",
 	"studio/validate.mjs",
 	"studio/player/index.html",

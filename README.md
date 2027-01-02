@@ -10,6 +10,8 @@
 
 **Studio 2.0 preview · local build.** The links above open the published 1.7 release. In a checkout of this preview, run `npm ci` and `npm run dev` with Node.js 22 or newer. Open the [listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo), select **Objects → Whole model** and rotate one speaker. Choose **Camera tour → Play tour** to see the result from four angles.
 
+**Show a client the result.** Choose **Offline preview → Save HTML** and open the downloaded file directly in a current WebGL 2 browser. Try the finish swatches on **Flux Coupé** with the network off. For hosting or embedding, choose **Download site**. For future edits, use **Save project**.
+
 **More examples.** In **Scenes**, open **Forma Collection** to position a watch beside a phone or **Flux Coupé** to change paint and wheel finishes. [Learn to build a scene](docs/studio.md#build-a-scene), [save a draft](docs/studio.md#save-and-reopen-a-project) and export the result.
 
 **Hotspots.** Select **Woofer** on the [Cove speaker](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and edit its description.
@@ -22,7 +24,7 @@
 2. Drag to choose a viewing angle, adjust **Intensity** and check **Mobile preview**.
 3. Select **Download site**. Extract `Web3D-site.zip` and [serve the folder over HTTP](docs/studio.md#open-the-exported-page).
 
-The ZIP includes the viewer. Both the ZIP and the [editable project](docs/studio.md#save-and-reopen-a-project) can expose model data, metadata, custom images, titles and labels. Review them before sharing.
+The ZIP includes the viewer. The offline HTML, the ZIP and the [editable project](docs/studio.md#save-and-reopen-a-project) can expose model data, metadata, custom images, titles and labels. Review them before sharing.
 
 ## Eight interactive examples
 

@@ -4,6 +4,7 @@
 
 - Arrange multiple GLB models and edit individual materials, positions, rotations, scale and visibility. Open three editable examples from **Scenes**.
 - Import PNG or JPEG textures and a local 2∶1 HDR or standard panorama. Adjust the lights, shadows, exposure and wheel finishes. Review or remove imported images before exporting.
+- Save an interactive HTML preview with its assets and license notices embedded. It opens directly in a desktop browser without a local server.
 - Offer visitors up to five named finishes for the same model. Switch global materials and wheel colors without changing the camera.
 - Build a tour of up to eight named views with individual transition times. Play it, follow it on scroll or jump between shots with reduced motion.
 - Attach new hotspots to rigid parts. Download a JPEG poster and include it as a fallback in the standalone player.

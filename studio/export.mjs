@@ -1,4 +1,7 @@
 import { validateHotspots } from "./hotspots.mjs";
+import { validateLighting } from "./lighting.mjs";
+import { validateLayout, validateParts } from "./parts.mjs";
+import { validateTour } from "./tour.mjs";
 import { validateGLB } from "./validate.mjs";
 
 // Only ship the files that the player needs. No code from the editor goes in the ZIP.
@@ -10,6 +13,9 @@ export const PLAYER_FILES = Object.freeze({
 	"hotspots.mjs": "studio/hotspots.mjs",
 	"README.md": "studio/player/README.md",
 	"engine.mjs": "studio/engine.mjs",
+	"lighting.mjs": "studio/lighting.mjs",
+	"parts.mjs": "studio/parts.mjs",
+	"tour.mjs": "studio/tour.mjs",
 	"validate.mjs": "studio/validate.mjs",
 	LICENSE: "LICENSE",
 	"THIRD_PARTY.md": "THIRD_PARTY.md",
@@ -22,7 +28,12 @@ export const PLAYER_FILES = Object.freeze({
 		"vendor/environments/RoomEnvironment.js",
 });
 
-function serializeSettings(settings, defaults, hotspots) {
+function serializeSettings(
+	settings,
+	defaults,
+	hotspots,
+	{ parts, layout, tour },
+) {
 	const clean = {};
 	for (const [key, fallback] of Object.entries(defaults)) {
 		const input = settings[key];
@@ -53,6 +64,9 @@ function serializeSettings(settings, defaults, hotspots) {
 		clean.rimColor = settings.rimColor;
 	}
 	clean.hotspots = validateHotspots(hotspots);
+	if (parts !== undefined) clean.parts = validateParts(parts);
+	if (layout !== undefined) clean.layout = validateLayout(layout);
+	if (tour !== undefined) clean.tour = validateTour(tour);
 	return JSON.stringify(clean, null, 2);
 }
 
@@ -81,8 +95,15 @@ async function readFile(path) {
 	return text;
 }
 
-export async function downloadSite(buffer, settings, title, hotspots = []) {
+export async function downloadSite(
+	buffer,
+	settings,
+	title,
+	hotspots = [],
+	edits = {},
+) {
 	const { animations } = validateGLB(buffer, { playableOnly: true });
+	validateLighting(settings);
 	const { DEFAULTS, isLightPreset, isClip, SPEED_RANGE } = await import(
 		"./engine.mjs"
 	);
@@ -107,7 +128,7 @@ export async function downloadSite(buffer, settings, title, hotspots = []) {
 		throw new Error(
 			"Invalid animation settings. Reset the view and try again.",
 		);
-	const json = serializeSettings(settings, DEFAULTS, hotspots);
+	const json = serializeSettings(settings, DEFAULTS, hotspots, edits);
 	const { strToU8, zipSync } = await import(
 		"three/addons/libs/fflate.module.js"
 	);

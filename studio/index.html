@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Studio · 3D model editor | Web3D Kit</title>
-  <meta name="description" content="Preview a local GLB, tune lighting and camera movement, and download an interactive Three.js site.">
+  <meta name="description" content="Combine GLB models, edit individual surfaces and choreograph a camera tour in your browser. Save an editable project or download an interactive Three.js site.">
   <link rel="icon" href="../mark.svg">
   <link rel="stylesheet" href="./editor.css">
+  <link rel="stylesheet" href="./parts.css">
+  <link rel="stylesheet" href="./tour.css">
   <link rel="stylesheet" href="./hotspots.css">
   <script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/"}}</script>
   <script type="module" src="./editor.mjs"></script>
@@ -87,6 +89,35 @@
         </button>
       </div>
       <fieldset id="controls" disabled aria-label="Scene settings">
+        <details id="parts-panel">
+          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Objects<span class="panel-count" id="part-count"></span></summary>
+          <div class="line append">
+            <p>Click a part in the preview or choose it below.</p>
+            <input hidden id="append-model" type="file" accept=".glb" aria-label="Choose another GLB">
+            <button id="append-button" type="button" title="Place a second GLB alongside the scene. Combined limit 32 MiB.">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add GLB
+            </button>
+          </div>
+          <fieldset class="presets" id="object-scope" aria-label="Edit scope" hidden>
+            <button type="button" id="edit-models" aria-pressed="false">Whole model</button>
+            <button type="button" id="edit-parts" aria-pressed="true">Individual part</button>
+          </fieldset>
+          <div class="part-controls" id="model-controls" hidden></div>
+          <div class="part-controls" id="parts-controls"></div>
+        </details>
+        <details id="tour-panel">
+          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg>Camera tour<span class="panel-count" id="shot-count"></span></summary>
+          <div id="tour-controls"></div>
+        </details>
+        <details id="draft-panel">
+          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>Local draft<span class="panel-count" id="draft-state">Off</span></summary>
+          <label class="toggle line" for="draft-toggle">Autosave in browser<input id="draft-toggle" type="checkbox" role="switch" aria-checked="false" disabled></label>
+          <p id="draft-info" role="status"></p>
+          <div class="line" id="draft-actions" hidden>
+            <button type="button" id="draft-load" hidden>Restore draft</button>
+            <button type="button" id="draft-delete" hidden>Delete draft</button>
+          </div>
+        </details>
         <section id="animation-panel" aria-labelledby="animation-heading" hidden>
           <div class="line">
             <h3 id="animation-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Animation</h3>
@@ -132,6 +163,11 @@
           </fieldset>
           <label class="line" for="background">Background <span class="picker"><span id="bg-text"></span><input type="color" id="background" value="#e1e9f5"></span></label>
           <div id="lighting"></div>
+          <details id="light-direction">
+            <summary>Light direction &amp; exposure</summary>
+            <div id="lighting-controls"></div>
+            <button id="reset-lighting" type="button">Reset light controls</button>
+          </details>
         </section>
         <section>
           <div class="line">
@@ -158,7 +194,7 @@
           </div>
           <div id="assembly"></div>
           <label class="toggle line" for="spin">Auto rotate<input type="checkbox" id="spin" role="switch" aria-checked="false"></label>
-          <label class="toggle line" for="scroll">Rotate on scroll<input type="checkbox" id="scroll" role="switch" aria-checked="false"></label>
+          <label class="toggle line" for="scroll"><span id="scroll-label">Rotate on scroll</span><input type="checkbox" id="scroll" role="switch" aria-checked="false"></label>
           <p class="reduced">Your device prefers reduced motion. Automatic movement may be limited.</p>
         </section>
       </fieldset>

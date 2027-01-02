@@ -71,6 +71,38 @@ test("a project preserves UTF-8 captions, the full view and the original GLB", (
 	assert.deepEqual(decodeProject(encodeProject(empty)), empty);
 });
 
+test("compositions preserve edited parts, model layout and camera stops without weakening v1", () => {
+	const edits = {
+		parts: [{ id: 0, color: "#3355ff", x: 0.6, ry: -15, visible: true }],
+		tour: [
+			{ azimuth: 179, elevation: 25, zoom: 1.32 },
+			{ azimuth: -164, elevation: -15, zoom: 1.1 },
+		],
+	};
+	const saved = encodeProject({ buffer, ...data, ...edits });
+	assert.equal(new Uint8Array(saved)[7], 2);
+	assert.deepEqual(decodeProject(saved), { buffer, ...data, ...edits });
+	assert.throws(() => decodeProject(withMetadata({ ...data, ...edits })));
+	const two = { ...edits, layout: [{ id: 1, x: 0.25, scale: 0.72, ry: -14 }] };
+	assert.deepEqual(decodeProject(encodeProject({ buffer, ...data, ...two })), {
+		buffer,
+		...data,
+		...two,
+	});
+	for (const patch of [
+		{ parts: null },
+		{ parts: [{ id: 0, color: "red" }] },
+		{ layout: [{ id: 1, color: "#00ffff" }] },
+		{ tour: [{ azimuth: 0, elevation: -90, zoom: 1 }] },
+		{ tour: [], unknown: true },
+	]) {
+		assert.throws(() => encodeProject({ buffer, ...data, ...patch }));
+		const bad = withMetadata({ ...data, ...patch });
+		new Uint8Array(bad)[7] = 2;
+		assert.throws(() => decodeProject(bad));
+	}
+});
+
 test("rejects damaged headers, invalid UTF-8, malformed JSON and broken GLB bytes", () => {
 	for (const bad of [
 		null,
@@ -174,5 +206,33 @@ test("missing or invalid project names and hotspots fail on both read and write"
 		const invalid = { ...data, ...patch };
 		assert.throws(() => encodeProject({ buffer, ...invalid }));
 		assert.throws(() => decodeProject(withMetadata(invalid)));
+	}
+});
+
+test("extended lighting is bounded, and cannot slip into a legacy header", () => {
+	const lights = {
+		lightAngle: -140,
+		lightHeight: 4.4,
+		shadow: 0,
+		exposure: 1.25,
+	};
+	const extended = { ...data, settings: { ...settings, ...lights } };
+	const enhanced = encodeProject({ buffer, ...extended });
+	assert.equal(new Uint8Array(enhanced)[7], 2);
+	assert.deepEqual(decodeProject(enhanced), { buffer, ...extended });
+	assert.throws(() => decodeProject(withMetadata(extended)), /settings/);
+	for (const patch of [
+		{ lightAngle: 181 },
+		{ lightHeight: -9 },
+		{ shadow: 1.01 },
+		{ exposure: 0 },
+		{ exposure: "1" },
+		{ shadow: null },
+	]) {
+		const invalid = { ...data, settings: { ...settings, ...patch } };
+		assert.throws(() => encodeProject({ buffer, ...invalid }), /lighting/);
+		const bad = withMetadata(invalid);
+		new Uint8Array(bad)[7] = 2;
+		assert.throws(() => decodeProject(bad), /lighting/);
 	}
 });

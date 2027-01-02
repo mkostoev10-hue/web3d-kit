@@ -1,9 +1,13 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { LIGHT_DEFAULTS, LIGHT_LIMITS } from "./lighting.mjs";
+import { createParts, validateLayout, validateParts } from "./parts.mjs";
+import { sampleTour, validateTour } from "./tour.mjs";
 import { validateGLB } from "./validate.mjs";
 
 export const DEFAULTS = Object.freeze({
+	...LIGHT_DEFAULTS,
 	background: "#e1e9f5",
 	color: "#ff622e",
 	tint: false,
@@ -42,6 +46,7 @@ export function isLightPreset(value) {
 }
 
 const limits = {
+	...LIGHT_LIMITS,
 	light: [0, 3],
 	azimuth: [-180, 180],
 	elevation: [-80, 80],
@@ -131,14 +136,70 @@ function finishCopy(material) {
 	return copy;
 }
 
-function prepare({ scene, scenes, parser, animations }) {
+// Measure in file units before normalizing the scene for the camera.
+function modelBounds(scene) {
 	const box = new T.Box3().setFromObject(scene);
-	const center = box.getCenter(new T.Vector3());
 	const radius = box.getBoundingSphere(new T.Sphere()).radius;
 	if (!Number.isFinite(radius) || radius <= 0)
 		throw new Error(
 			"The default scene needs visible geometry with nonzero size.",
 		);
+	return box;
+}
+
+async function placement(bounds, buffer) {
+	validateGLB(buffer);
+	const gltf = await decode(buffer);
+	try {
+		const other = modelBounds(gltf.scene);
+		const base = bounds.getSize(new T.Vector3());
+		const size = other.getSize(new T.Vector3());
+		const fit = base.length() / size.length();
+		const scale = Math.min(fit, base.y && size.y ? base.y / size.y : fit);
+		const offset = bounds.getCenter(new T.Vector3());
+		offset.x =
+			bounds.max.x + 0.12 * size.length() * scale - other.min.x * scale;
+		const center = other.getCenter(new T.Vector3());
+		offset.y -= center.y * scale;
+		offset.z -= center.z * scale;
+		return { translation: offset.toArray(), scale, name: "Added model" };
+	} finally {
+		release(gltf.scenes);
+	}
+}
+
+// Merged files keep the original roots first, followed by one marked group
+// per appended model. Keep that exact mesh order for saved part IDs.
+function modelGroups(scene) {
+	const roots = [...scene.children];
+	const first = roots.findIndex((node) => node.userData.web3dModel === true);
+	if (
+		first < 1 ||
+		roots.slice(first).some((node) => node.userData.web3dModel !== true)
+	)
+		return [];
+	return [
+		roots.slice(0, first),
+		...roots.slice(first).map((node) => [node]),
+	].map((nodes) => {
+		const model = new T.Group();
+		const content = new T.Group();
+		content.add(...nodes);
+		const box = modelBounds(content);
+		box.getCenter(model.position);
+		content.position.copy(model.position).negate();
+		model.add(content);
+		scene.add(model);
+		return model;
+	});
+}
+
+function prepare({ scene, scenes, parser, animations }) {
+	const models = modelGroups(scene);
+	const box = modelBounds(scene);
+	const bounds = box.clone();
+	const center = box.getCenter(new T.Vector3());
+	const radius = box.getBoundingSphere(new T.Sphere()).radius;
 
 	// Authors can set extras.explode to a local [x, y, z] offset per part.
 	let group = scene;
@@ -168,6 +229,7 @@ function prepare({ scene, scenes, parser, animations }) {
 		return { part, rest, offset };
 	});
 	const targets = new Map();
+	const animated = new Set();
 	if (animations.length)
 		scene.traverse((node) => targets.set(node.name || node.uuid, node));
 	const clips = animations.filter((clip) => {
@@ -176,6 +238,7 @@ function prepare({ scene, scenes, parser, animations }) {
 			const [name, path] = track.name.split(".");
 			const node = targets.get(name);
 			if (!node) return false;
+			if (path !== "morphTargetInfluences") animated.add(node);
 			const size =
 				path === "morphTargetInfluences"
 					? node.morphTargetInfluences?.length
@@ -208,15 +271,20 @@ function prepare({ scene, scenes, parser, animations }) {
 	const pivot = new T.Group();
 	pivot.add(scene);
 	const half = new T.Vector3();
+	const layout = createParts(models, { groups: true });
+	let offsets = [];
 	let spread;
-	function arrange(amount) {
-		if (amount === spread) return;
+	function arrange(amount, changes = offsets) {
+		if (amount === spread && changes === offsets) return;
+		if (changes !== offsets) offsets = validateLayout(changes, layout.list);
 		spread = amount;
 		// Refit from the rest pose, even if a clip is paused mid-motion.
 		const time = action?.time;
 		action?.stop();
+		layout.clear();
 		for (const { part, rest, offset } of parts)
 			part.position.copy(rest).addScaledVector(offset, amount);
+		layout.apply(offsets);
 		// Measure in the original coordinate system, then normalize to a unit sphere.
 		pivot.scale.setScalar(1);
 		pivot.position.setScalar(0);
@@ -253,14 +321,26 @@ function prepare({ scene, scenes, parser, animations }) {
 			material.name === "Finish"
 		);
 	};
-	const paintAll = !meshes.some((mesh) =>
-		[mesh.material].flat().some((m) => paintable(mesh, m)),
-	);
+	// Paint/Finish opt-in applies only to the model that declares it.
+	const fallback = new Set();
+	for (const model of models.length ? models : [scene]) {
+		const surfaces = [];
+		model.traverse((node) => {
+			if (node.isMesh) surfaces.push(node);
+		});
+		if (
+			!surfaces.some((mesh) =>
+				[mesh.material].flat().some((material) => paintable(mesh, material)),
+			)
+		)
+			for (const mesh of surfaces) fallback.add(mesh);
+	}
 	// Clone only the editable surfaces. Painted and unpainted parts can share a material.
 	const variants = new Map();
 	const rims = new Map();
 	const slots = [];
 	for (const mesh of meshes) {
+		const paintAll = fallback.has(mesh);
 		function register(target, key) {
 			const material = target[key];
 			const isRim =
@@ -290,10 +370,24 @@ function prepare({ scene, scenes, parser, animations }) {
 		}
 	}
 
+	const objects = createParts(meshes, { animated });
+	let meshIndex = 0;
+	for (const [index, model] of models.entries()) {
+		const from = meshIndex;
+		model.traverse((node) => {
+			if (node.isMesh) objects.list[meshIndex++].model = index;
+		});
+		const count = meshIndex - from;
+		layout.list[index].name =
+			`Model ${index + 1} · ${count} ${count === 1 ? "part" : "parts"}`;
+	}
+	let edits = [];
 	return {
 		pivot,
 		half,
-		arrange,
+		bounds,
+		objects,
+		layout,
 		meshes,
 		materials,
 		skinned: meshes.filter((mesh) => mesh.isSkinnedMesh),
@@ -304,6 +398,13 @@ function prepare({ scene, scenes, parser, animations }) {
 			action?.stop();
 			action = mixer.clipAction(clips[index]).play();
 			mixer.update(0);
+		},
+		style(settings, changes = edits, positions) {
+			if (changes !== edits) edits = validateParts(changes, objects.list);
+			objects.clear();
+			arrange(settings.explode, positions);
+			this.finish(settings);
+			objects.apply(edits);
 		},
 		finish(settings) {
 			for (const { target, key, isRim, material, copy } of slots) {
@@ -323,6 +424,8 @@ function prepare({ scene, scenes, parser, animations }) {
 			}
 		},
 		dispose() {
+			objects.dispose();
+			layout.dispose();
 			mixer?.stopAllAction();
 			mixer?.uncacheRoot(scene);
 			pivot.removeFromParent();
@@ -356,7 +459,7 @@ function floorShadow() {
 
 export function createViewer(
 	canvas,
-	{ onChange, onError, onStats, onRender, homeView } = {},
+	{ onChange, onError, onStats, onRender, onCamera, homeView } = {},
 ) {
 	const gl = canvas.getContext("webgl2", { antialias: true });
 	if (!gl) throw new Error("WebGL 2 is required for this viewer.");
@@ -370,8 +473,7 @@ export function createViewer(
 	const camera = new T.PerspectiveCamera(32);
 	const key = new T.DirectionalLight(0xfff5eb);
 	const rim = new T.DirectionalLight(0xe1eaff);
-	key.position.set(-4, 6, 5);
-	rim.position.set(3, 3, -4);
+	const up = new T.Vector3(0, 1, 0);
 	const shadow = floorShadow();
 	scene.add(key, rim, shadow);
 	scene.background = new T.Color();
@@ -379,6 +481,7 @@ export function createViewer(
 	scene.environment = studio.texture;
 
 	const settings = { ...DEFAULTS };
+	let tour = [];
 	const coarse = matchMedia("(pointer: coarse)");
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	const events = new AbortController();
@@ -416,10 +519,16 @@ export function createViewer(
 		);
 		raycaster.near = camera.near / cosine;
 		raycaster.far = Math.min(camera.far / cosine, maxDistance);
-		return raycaster.intersectObjects(active.meshes, false)[0];
+		return raycaster
+			.intersectObjects(active.meshes, false)
+			.find(({ object }) => {
+				for (let node = object; node; node = node.parent)
+					if (!node.visible) return false;
+				return true;
+			});
 	}
 
-	function pick(clientX, clientY) {
+	function hitAt(clientX, clientY) {
 		if (
 			!active ||
 			lost ||
@@ -433,8 +542,7 @@ export function createViewer(
 		const y = (clientY - rect.top - canvas.clientTop) / canvas.clientHeight;
 		if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
 		ndc.set(x * 2 - 1, 1 - y * 2, 0);
-		const hit = surface();
-		return hit ? active.pivot.worldToLocal(hit.point).toArray() : null;
+		return surface();
 	}
 
 	function project(point) {
@@ -458,6 +566,20 @@ export function createViewer(
 		};
 	}
 
+	function followsTour() {
+		return settings.scroll && !reduced.matches && tour.length > 1;
+	}
+
+	function view() {
+		if (followsTour()) return sampleTour(tour, scroll / 180);
+		const { azimuth, elevation, zoom } = settings;
+		return {
+			azimuth: wrapAngle(azimuth + spin + scroll),
+			elevation,
+			zoom,
+		};
+	}
+
 	function draw(moving = false) {
 		const w = canvas.clientWidth,
 			h = canvas.clientHeight;
@@ -476,14 +598,21 @@ export function createViewer(
 		scene.background.set(settings.background);
 		const preset = lightPresets[settings.lightPreset];
 		scene.environmentIntensity = settings.light * preset.environment;
+		const rotation = degToRad(settings.lightAngle);
+		key.position.set(-4, settings.lightHeight, 5).applyAxisAngle(up, rotation);
+		rim.position.set(3, 3, -4).applyAxisAngle(up, rotation);
+		scene.environmentRotation.y = rotation;
+		renderer.toneMappingExposure = settings.exposure;
+		shadow.material.opacity = settings.shadow;
 		key.intensity = settings.light * preset.key;
 		rim.intensity = settings.light * preset.rim;
 
 		const { x, y, z } = active.half;
 		shadow.position.y = -y - 0.004;
 		shadow.scale.set(Math.max(x * 3.3, 0.4), Math.max(z * 3.3, 0.4), 1);
-		const pitch = degToRad(settings.elevation);
-		const yaw = degToRad(settings.azimuth + spin + scroll);
+		const current = view();
+		const pitch = degToRad(current.elevation);
+		const yaw = degToRad(current.azimuth);
 		// Fit the projected bounds for a full horizontal orbit, including portrait canvases.
 		const across = Math.hypot(x, z);
 		const rise = Math.min(
@@ -497,12 +626,13 @@ export function createViewer(
 		// The soft contact shadow extends beyond the model's unit sphere.
 		camera.near = Math.max(0.01, distance - 2);
 		camera.far = distance + 2;
-		camera.zoom = settings.zoom;
+		camera.zoom = current.zoom;
 		camera.lookAt(0, 0, 0);
 		camera.updateProjectionMatrix();
 		renderer.render(scene, camera);
 		boundsDirty = true;
 		onRender?.(project);
+		if (followsTour()) onCamera?.(current);
 	}
 
 	function schedule() {
@@ -536,7 +666,7 @@ export function createViewer(
 			frames = 0;
 		}
 		last = now;
-		const spinning = settings.spin && !reduced.matches;
+		const spinning = settings.spin && !reduced.matches && !followsTour();
 		spin = spinning ? (spin + dt * 24) % 360 : 0;
 		let target = 0;
 		if (settings.scroll && !reduced.matches) {
@@ -594,8 +724,9 @@ export function createViewer(
 		if (clip !== settings.clip) active.select(settings.clip);
 		if (settings.playing && (!playing || clip !== settings.clip)) last = 0;
 		if (!settings.spin) spin = 0;
-		if ("explode" in patch) active?.arrange(settings.explode);
+		if (!settings.scroll) scroll = 0;
 		if (
+			"explode" in patch ||
 			"tint" in patch ||
 			"color" in patch ||
 			"metalness" in patch ||
@@ -604,12 +735,15 @@ export function createViewer(
 			"clearcoatRoughness" in patch ||
 			"rimColor" in patch
 		)
-			active?.finish(settings);
+			active?.style(settings);
 		schedule();
 	}
 
 	function manual(patch) {
 		if (!active || lost) return;
+		if (followsTour()) {
+			patch = { ...view(), spin: false, scroll: false, ...patch };
+		}
 		if (settings.spin && patch.spin !== false) {
 			patch.spin = false;
 			patch.azimuth = (patch.azimuth ?? settings.azimuth) + spin;
@@ -656,9 +790,10 @@ export function createViewer(
 			drag.y = e.clientY;
 			const factor =
 				180 / Math.max(180, Math.min(canvas.clientHeight, canvas.clientWidth));
+			const current = followsTour() ? view() : settings;
 			manual({
-				azimuth: settings.azimuth - dx * factor,
-				elevation: settings.elevation + dy * factor,
+				azimuth: current.azimuth - dx * factor,
+				elevation: current.elevation + dy * factor,
 			});
 		},
 		{ signal },
@@ -683,7 +818,7 @@ export function createViewer(
 		(e) => {
 			if (e.ctrlKey || e.metaKey || e.altKey || !active) return;
 			const home = homeView?.() ?? DEFAULTS;
-			const { azimuth, elevation, zoom } = settings;
+			const { azimuth, elevation, zoom } = followsTour() ? view() : settings;
 			const changes = {
 				ArrowLeft: { azimuth: azimuth - 5 },
 				ArrowRight: { azimuth: azimuth + 5 },
@@ -765,7 +900,30 @@ export function createViewer(
 
 	return {
 		set,
-		pick,
+		view,
+		pick(clientX, clientY) {
+			const hit = hitAt(clientX, clientY);
+			return hit ? active.pivot.worldToLocal(hit.point).toArray() : null;
+		},
+		pickPart(clientX, clientY) {
+			const hit = hitAt(clientX, clientY);
+			return hit ? active.meshes.indexOf(hit.object) : -1;
+		},
+		parts: () => active?.objects.list ?? [],
+		models: () => active?.layout.list ?? [],
+		setLayout(layout) {
+			active?.style(settings, undefined, layout);
+			schedule();
+		},
+		setParts(edits) {
+			active?.style(settings, edits);
+			schedule();
+		},
+		setTour(shots) {
+			tour = validateTour(shots);
+			schedule();
+		},
+		placement: (buffer) => placement(active.bounds, buffer),
 		get: () => ({ ...settings }),
 		clips: () => active?.names.slice() ?? [],
 		rewind() {
@@ -774,18 +932,20 @@ export function createViewer(
 			last = 0;
 			schedule();
 		},
-		async load(buffer) {
+		async load(buffer, { parts = [], layout = [], tour: shots = [] } = {}) {
 			if (signal.aborted) throw new Error("Viewer has been disposed.");
+			const nextTour = validateTour(shots);
 			const version = ++generation;
 			const stats = validateGLB(buffer);
 			const gltf = await decode(buffer);
 			const previous = active;
+			const previousTour = tour;
 			try {
 				if (signal.aborted || version !== generation)
 					throw new DOMException("Model load superseded.", "AbortError");
 				active = prepare(gltf);
-				active.arrange(settings.explode);
-				active.finish(settings);
+				active.style(settings, parts, layout);
+				tour = nextTour;
 				active.select(0);
 				scene.add(active.pivot);
 				previous?.pivot.removeFromParent();
@@ -794,6 +954,7 @@ export function createViewer(
 				if (active !== previous) active.dispose();
 				else release(gltf.scenes);
 				active = previous;
+				tour = previousTour;
 				if (active) scene.add(active.pivot);
 				schedule();
 				throw error;

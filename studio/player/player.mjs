@@ -8,6 +8,9 @@ const speed = document.querySelector("#speed");
 const spin = document.querySelector("#spin");
 const angle = document.querySelector("#angle");
 const degrees = document.querySelector("#degrees");
+const tour = document.querySelector("#tour");
+const shot = document.querySelector("#tour-step");
+const preview = document.querySelector("#play-tour");
 const retry = document.querySelector("#retry");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let dispose;
@@ -50,29 +53,50 @@ function unavailable() {
 }
 
 async function start() {
-	const [{ createViewer }, { createHotspots }, settings, buffer] =
+	const [{ createViewer }, { createHotspots }, { playTour }, settings, buffer] =
 		await Promise.all([
 			import("./engine.mjs"),
 			import("./hotspots.mjs"),
+			import("./tour.mjs"),
 			local("./settings.json").then((response) => response.json()),
 			local("./model.glb").then((response) => response.arrayBuffer()),
 		]);
-	let viewer;
+	const shots = settings.tour === undefined ? [] : settings.tour;
+	let viewer, cancel;
+	function stopTour() {
+		cancel?.();
+		cancel = null;
+		preview.textContent = "Play tour";
+		preview.setAttribute("aria-pressed", "false");
+	}
+	function manual() {
+		stopTour();
+		shot.value = "";
+		sync();
+	}
 	const pins = createHotspots(canvas, {
 		onOpen() {
+			stopTour();
 			if (viewer.get().spin) change({ spin: false });
 		},
 	});
 	dispose = () => {
-		motion.removeEventListener("change", sync);
+		stopTour();
+		motion.removeEventListener("change", manual);
 		pins.dispose();
 		viewer?.dispose();
 	};
 	viewer = createViewer(canvas, {
-		onChange: sync,
+		onChange: manual,
 		onError: unavailable,
 		onRender: pins.update,
+		onCamera: syncAngle,
 	});
+	function syncAngle({ azimuth }) {
+		angle.value = String(Math.round(azimuth));
+		degrees.textContent = `${angle.value}°`;
+		angle.setAttribute("aria-valuetext", degrees.textContent);
+	}
 	function sync() {
 		const state = viewer.get();
 		if (!panel.hidden) {
@@ -85,22 +109,68 @@ async function start() {
 		spin.title = spinning ? "Pause rotation" : "Start rotation";
 		spin.setAttribute("aria-label", spin.title);
 		spin.disabled = motion.matches;
-		angle.value = String(Math.round(state.azimuth));
-		degrees.textContent = `${angle.value}°`;
-		angle.setAttribute("aria-valuetext", degrees.textContent);
+		syncAngle(state);
 		const scroll = state.scroll && !motion.matches;
 		document.body.toggleAttribute("data-scroll", scroll);
-		hint.textContent = scroll ? "Scroll to orbit" : "Drag to rotate";
+		preview.hidden = shots.length < 2 || motion.matches;
+		hint.textContent = !scroll
+			? "Drag to rotate"
+			: shots.length > 1
+				? "Scroll through shots"
+				: "Scroll to orbit";
 	}
 
 	function change(patch) {
+		stopTour();
+		if (
+			shots.length > 1 &&
+			viewer.get().scroll &&
+			!motion.matches &&
+			("azimuth" in patch || "zoom" in patch || patch.spin) &&
+			!("scroll" in patch)
+		) {
+			patch = { ...viewer.view(), scroll: false, ...patch };
+		}
+		if ("azimuth" in patch || "zoom" in patch || patch.spin) shot.value = "";
 		if (patch.spin || patch.playing) pins.close();
 		viewer.set(patch);
 		sync();
 	}
 
 	pins.set(settings.hotspots);
-	await viewer.load(buffer);
+	await viewer.load(buffer, settings);
+	tour.hidden = !shots.length;
+	shot.add(new Option("Free view", ""));
+	for (const [index] of shots.entries())
+		shot.add(new Option(`Shot ${index + 1}`, String(index)));
+	shot.onchange = () => {
+		stopTour();
+		if (!shot.value) return;
+		pins.close();
+		viewer.set({ ...shots[Number(shot.value)], scroll: false, spin: false });
+		sync();
+	};
+	preview.onclick = () => {
+		if (cancel) return stopTour();
+		if (motion.matches || shots.length < 2) return;
+		pins.close();
+		shot.value = "";
+		preview.textContent = "Stop tour";
+		preview.setAttribute("aria-pressed", "true");
+		cancel = playTour(shots, {
+			onFrame(view) {
+				viewer.set({ ...view, spin: false, scroll: false });
+				sync();
+			},
+			onEnd() {
+				shot.value = String(shots.length - 1);
+				stopTour();
+			},
+		});
+	};
+	tour.onkeydown = (event) => {
+		if (event.key === "Escape") stopTour();
+	};
 	const clips = viewer.clips();
 	for (const [index, name] of clips.entries())
 		clip.add(new Option(name, String(index)));
@@ -120,9 +190,9 @@ async function start() {
 	angle.oninput = () => change({ azimuth: Number(angle.value), spin: false });
 	spin.onclick = () => change({ spin: !viewer.get().spin });
 	document.querySelector("#in").onclick = () =>
-		change({ zoom: Math.min(2, viewer.get().zoom + 0.2) });
+		change({ zoom: Math.min(2, viewer.view().zoom + 0.2) });
 	document.querySelector("#out").onclick = () =>
-		change({ zoom: Math.max(0.5, viewer.get().zoom - 0.2) });
+		change({ zoom: Math.max(0.5, viewer.view().zoom - 0.2) });
 	function reset() {
 		window.scrollTo(0, 0);
 		pins.close();
@@ -134,8 +204,9 @@ async function start() {
 	canvas.addEventListener("keydown", (event) => {
 		if (event.key === "Home") reset();
 	});
-	motion.addEventListener("change", sync);
+	motion.addEventListener("change", manual);
 	window.addEventListener("pagehide", (event) => {
+		stopTour();
 		if (!event.persisted) dispose();
 	});
 	canvas.inert = false;

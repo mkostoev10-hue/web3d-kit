@@ -270,7 +270,7 @@ main {
 	width: 46px;
 	min-height: 36px;
 }
-.presets {
+.presets:not([hidden]) {
 	display: flex;
 	padding: 3px;
 	margin-block: 5px 9px;
@@ -476,6 +476,55 @@ fieldset section {
 	padding: 9px 0;
 	border-top: 1px solid var(--line);
 }
+.panel-count,
+.append p {
+	font-size: 13px;
+	font-weight: 450;
+	color: #526378;
+}
+.panel-count {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: normal;
+}
+.append {
+	margin-block: 0 10px;
+}
+#append-button {
+	flex: none;
+	min-height: 44px;
+	padding: 0 12px;
+	color: #0959bd;
+	background: #dfecff;
+}
+#light-direction {
+	font-size: 14px;
+}
+#draft-info {
+	color: var(--muted);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+	margin-block: 5px;
+}
+#draft-load {
+	color: #0959bd;
+}
+#draft-delete {
+	color: #9b2734;
+}
+#light-direction summary,
+#reset-lighting {
+	font-weight: 550;
+	color: #0959bd;
+	cursor: pointer;
+	line-height: 42px;
+	border-radius: 10px;
+}
+#reset-lighting {
+	padding-inline: 10px;
+	background: #dfecff;
+	font-size: 13px;
+	margin-block: 5px;
+}
 h3 {
 	font-size: 16px;
 	letter-spacing: -0.025em;
@@ -571,7 +620,8 @@ h3 + div {
 	grid-template-columns: 80px minmax(0, 1fr) 48px;
 	gap: 10px;
 }
-#finish .line {
+#finish .line,
+#lighting-controls .line {
 	grid-template-columns: 108px minmax(0, 1fr) 48px;
 }
 input[type="range"] {

@@ -1,0 +1,109 @@
+#tour-controls {
+	margin: 6px 0 4px;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+}
+.tour-actions,
+.tour-edit:not([hidden]) {
+	display: grid;
+	grid-template-columns: 1.2fr 1fr auto;
+	gap: 8px;
+	align-items: center;
+}
+.tour-actions button,
+.tour-edit button {
+	font-size: inherit;
+	gap: 4px;
+	background: #ffffffa8;
+	color: #0959bd;
+}
+#tour-capture svg {
+	width: 16px;
+}
+#tour-play {
+	background: var(--blue);
+	color: white;
+}
+#tour-play svg {
+	width: 14px;
+	fill: currentColor;
+}
+#tour-guide,
+#tour-controls .reduced {
+	margin-top: 8px;
+}
+#tour-shots:not([hidden]) {
+	position: relative;
+	display: flex;
+	margin-block: 3px 6px;
+}
+.tour-track {
+	position: absolute;
+	top: calc(50% - 1px);
+	inset-inline: calc(50% / var(--shots));
+	height: 2px;
+	background: #91a6c0;
+}
+.tour-track span {
+	display: block;
+	height: 100%;
+	background: var(--blue);
+	transform-origin: left;
+}
+#tour-shots button {
+	position: relative;
+	flex: 1;
+	color: #164d88;
+	font-size: 13px;
+	border-radius: 10px;
+	outline-offset: -2px;
+}
+#tour-shots button span {
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: white;
+	border: 1px solid #6888ac;
+}
+#tour-shots button[aria-pressed="true"] span {
+	background: var(--blue);
+	border-color: var(--blue);
+	color: white;
+}
+.tour-edit:not([hidden]) {
+	grid-template-columns: 40px 40px 1fr 40px;
+}
+#tour-delete {
+	background: transparent;
+	color: #922a29;
+}
+@media (hover: hover) and (pointer: fine) {
+	#tour-capture:enabled:hover,
+	.tour-edit button:enabled:hover,
+	#tour-delete:enabled:hover {
+		background: white;
+	}
+	#tour-play:enabled:hover {
+		filter: brightness(0.94);
+	}
+	#tour-shots button:enabled[aria-pressed="false"]:hover span {
+		border-color: var(--blue);
+		background: #edf6ff;
+	}
+}
+@media (max-width: 815px), (pointer: coarse) {
+	#tour-controls button {
+		min-height: 44px;
+	}
+	.tour-edit:not([hidden]) {
+		grid-template-columns: 44px 44px 1fr 44px;
+	}
+}
+@media (forced-colors: active) {
+	#tour-shots button[aria-pressed="true"] span {
+		border: 3px solid Highlight;
+	}
+}

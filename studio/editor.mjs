@@ -1,5 +1,9 @@
+import { mountDraft } from "./draft.mjs";
 import { createHotspots, MAX_HOTSPOTS, validateHotspots } from "./hotspots.mjs";
+import { LIGHT_DEFAULTS, LIGHT_LIMITS } from "./lighting.mjs";
+import { mountParts } from "./parts-ui.mjs";
 import { decodeProject, encodeProject, MAX_PROJECT_BYTES } from "./project.mjs";
+import { mountTour } from "./tour-ui.mjs";
 
 const byId = (id) => document.getElementById(id);
 const { body } = document;
@@ -66,6 +70,31 @@ function range(section, id, label, min, max, step, unit = "") {
 	byId(section).append(row);
 }
 range("lighting", "light", "Intensity", 0, 3, 0.01, "×");
+range(
+	"lighting-controls",
+	"lightAngle",
+	"Direction",
+	...LIGHT_LIMITS.lightAngle,
+	1,
+	"°",
+);
+range(
+	"lighting-controls",
+	"lightHeight",
+	"Key height",
+	...LIGHT_LIMITS.lightHeight,
+	0.1,
+);
+range(
+	"lighting-controls",
+	"exposure",
+	"Exposure",
+	...LIGHT_LIMITS.exposure,
+	0.01,
+	"×",
+);
+range("lighting-controls", "shadow", "Shadow", ...LIGHT_LIMITS.shadow, 0.01);
+byId("reset-lighting").onclick = () => apply(LIGHT_DEFAULTS);
 range("finish", "roughness", "Roughness", 0, 1, 0.01);
 range("finish", "metalness", "Metalness", 0, 1, 0.01);
 range("finish", "clearcoat", "Clearcoat", 0, 1, 0.01);
@@ -159,23 +188,150 @@ function sync(values) {
 		const touring = values.scroll && !reduced.matches;
 		if (body.hasAttribute("data-scroll") !== touring) window.scrollTo(0, 0);
 		body.toggleAttribute("data-scroll", touring);
-		byId("hint").textContent = touring ? "Scroll to orbit" : "Drag to orbit";
+		byId("hint").textContent = !touring
+			? "Drag to orbit"
+			: tour.length > 1
+				? "Scroll through shots"
+				: "Scroll to orbit";
 	}
 }
 
 function apply(values, group) {
+	if (!busy) {
+		tourUI.stop();
+		if (
+			tour.length > 1 &&
+			viewer.get().scroll &&
+			!reduced.matches &&
+			("azimuth" in values ||
+				"elevation" in values ||
+				"zoom" in values ||
+				values.spin ||
+				values.scroll === false)
+		)
+			values = { ...viewer.view(), scroll: false, ...values };
+		if (tour.length > 1 && values.scroll) values = { ...values, spin: false };
+	}
 	viewer.set(values);
 	sync(viewer.get());
+	if (source) partsUI.update(viewer.parts(), parts);
 	if (!busy) remember(group);
 }
 
 let hotspots = [];
-function scene() {
-	return { title: title.value, settings: viewer.get(), hotspots };
+let parts = [],
+	layout = [],
+	tour = [],
+	initialEdits = {},
+	previewing = false;
+const partsUI = mountParts(byId("parts-controls"), {
+	onChange(next, group) {
+		if (busy || lost) return;
+		tourUI.stop();
+		try {
+			viewer.setParts(next);
+			parts = next;
+			remember(group);
+		} catch (error) {
+			notify(error.message, true);
+		}
+		partsUI.update(viewer.parts(), parts);
+	},
+});
+const modelUI = mountParts(byId("model-controls"), {
+	groups: true,
+	onChange(next, group) {
+		if (busy || lost) return;
+		tourUI.stop();
+		viewer.setLayout(next);
+		layout = next;
+		remember(group);
+		modelUI.update(viewer.models(), layout);
+	},
+});
+function switchScope(models) {
+	byId("edit-models").setAttribute("aria-pressed", String(models));
+	byId("edit-parts").setAttribute("aria-pressed", String(!models));
+	byId("model-controls").hidden = !models;
+	byId("parts-controls").hidden = models;
+}
+byId("edit-models").onclick = () => {
+	modelUI.select(viewer.parts()[partsUI.selected()]?.model ?? 0);
+	switchScope(true);
+};
+byId("edit-parts").onclick = () => {
+	const id = modelUI.selected();
+	if (viewer.parts()[partsUI.selected()]?.model !== id)
+		partsUI.select(viewer.parts().findIndex((part) => part.model === id));
+	switchScope(false);
+};
+const tourUI = mountTour(byId("tour-controls"), {
+	getView: () => viewer.view(),
+	onChange(next, group) {
+		if (busy || lost) return;
+		viewer.setTour(next);
+		tour = next;
+		refreshTour();
+		if (next.length > 1 && viewer.get().scroll) viewer.set({ spin: false });
+		sync(viewer.get());
+		remember(group);
+	},
+	onView(view) {
+		if (busy || lost) return;
+		pins.close();
+		viewer.set({ ...view, spin: false, scroll: false });
+		sync(viewer.get());
+		if (!previewing) remember();
+	},
+	onPlaying(active) {
+		previewing = active;
+		if (!active && !busy && source) remember();
+	},
+});
+
+function refreshTour() {
+	tourUI.update(tour);
+	byId("shot-count").textContent = tour.length ? String(tour.length) : "";
+	byId("scroll-label").textContent =
+		tour.length > 1 ? "Tour on scroll" : "Rotate on scroll";
 }
 
-// Store only editable data. All steps share the currently loaded GLB.
+function restoreEdits(data) {
+	parts = data.parts ?? [];
+	layout = data.layout ?? [];
+	modelUI.update(viewer.models(), layout);
+	tour = data.tour ?? [];
+	refreshTour();
+}
+
+function edits() {
+	return {
+		...(parts.length && { parts }),
+		...(layout.length && { layout }),
+		...(tour.length && { tour }),
+	};
+}
+function scene() {
+	return { title: title.value, settings: viewer.get(), hotspots, ...edits() };
+}
+
+// Steps share a buffer until a second model is added. Keep the two most
+// recent complete compositions undoable without retaining 50 large files.
 const steps = [];
+const draft = mountDraft({
+	current: () => steps[cursor],
+	serialize: projectFile,
+	restore: async (file) => {
+		if (
+			steps.length > 1 &&
+			!confirm(
+				"Replace this scene with the local draft? Save any changes you want to keep first.",
+			)
+		)
+			return false;
+		return Boolean(await loadModel(file, null, "project-file"));
+	},
+});
 let cursor = -1,
 	editing,
 	wheelTimer;
@@ -190,33 +346,72 @@ function endEdit() {
 }
 function remember(group) {
 	const data = JSON.stringify(scene());
-	if (steps[cursor]?.data === data) return;
+	if (steps[cursor]?.data === data && steps[cursor].source === source) return;
 	steps.length = cursor + 1;
 	if (group && group === editing) steps.pop();
-	if (steps.at(-1)?.data !== data) {
-		steps.push({ data, pin: pinList.selectedIndex });
+	if (steps.at(-1)?.data !== data || steps.at(-1).source !== source) {
+		steps.push({
+			data,
+			source,
+			kind: body.dataset.source,
+			pin: pinList.selectedIndex,
+		});
 		editing = group;
 	} else endEdit();
 	if (steps.length > 51) steps.shift();
+	if (steps.at(-2)?.source !== source) {
+		const buffers = new Set(steps.map((step) => step.source));
+		let bytes = 0;
+		for (const buffer of buffers) bytes += buffer.byteLength;
+		while (bytes > fileLimit * 2) {
+			const oldest = steps.shift().source;
+			if (steps[0].source !== oldest) bytes -= oldest.byteLength;
+		}
+	}
 	cursor = steps.length - 1;
 	updateHistory();
+	draft.changed();
 }
 function restoreSettings(settings) {
 	return reduced.matches ? { ...settings, playing: false } : settings;
 }
-function restore(delta) {
+async function restore(delta) {
+	if (busy || lost) return;
+	tourUI.stop();
+	const step = steps[cursor + delta];
+	if (!step) return;
 	endEdit();
 	setPlacement(false);
 	pins.close();
+	const saved = JSON.parse(step.data);
+	if (step.source !== source) {
+		busy = true;
+		updateControls();
+		try {
+			const stats = await viewer.load(step.source, saved);
+			installModel(step.source, stats, step.kind);
+		} catch (error) {
+			notify(error.message, true);
+			return;
+		} finally {
+			busy = false;
+			updateControls();
+		}
+	} else {
+		viewer.setParts(saved.parts ?? []);
+		viewer.setLayout(saved.layout ?? []);
+		viewer.setTour(saved.tour ?? []);
+	}
 	cursor += delta;
-	const { data, pin } = steps[cursor];
-	const saved = JSON.parse(data);
+	restoreEdits(saved);
 	title.value = saved.title;
 	hotspots = saved.hotspots;
-	refreshPins(pin);
+	refreshPins(step.pin);
 	viewer.set({ rimColor: null, ...restoreSettings(saved.settings) });
 	sync(viewer.get());
+	partsUI.update(viewer.parts(), parts);
 	updateHistory();
+	draft.changed();
 	notify(delta < 0 ? "Change undone." : "Change redone.");
 }
 byId("undo").onclick = () => restore(-1);
@@ -245,7 +440,7 @@ document.addEventListener("keydown", (event) => {
 		event.altKey ||
 		event.isComposing ||
 		(event.code !== "KeyZ" && event.key.toLowerCase() !== "z") ||
-		target.matches('input[type="text"], textarea') ||
+		target.matches('input[type="text"], input[type="number"], textarea') ||
 		target.isContentEditable
 	)
 		return;
@@ -255,6 +450,7 @@ document.addEventListener("keydown", (event) => {
 
 const pins = createHotspots(canvas, {
 	onOpen(index) {
+		tourUI.stop();
 		if (viewer.get().spin) apply({ spin: false });
 		selectPin(index);
 	},
@@ -321,10 +517,19 @@ canvas.onpointerdown = (event) => {
 	if (event.isPrimary) press = event;
 };
 canvas.onclick = ({ clientX, clientY }) => {
-	if (!body.hasAttribute("data-placing") || !press) return;
+	if (!press || busy || lost) return;
 	// A drag that orbits the model can still end in a click.
-	if (Math.hypot(clientX - press.clientX, clientY - press.clientY) < 6)
-		placePin(clientX, clientY);
+	const moved = Math.hypot(clientX - press.clientX, clientY - press.clientY);
+	press = null;
+	if (moved >= 6) return;
+	if (body.hasAttribute("data-placing")) return placePin(clientX, clientY);
+	const index = viewer.pickPart(clientX, clientY);
+	if (index < 0) return;
+	tourUI.stop();
+	partsUI.select(index);
+	modelUI.select(viewer.parts()[index].model);
+	byId("parts-panel").open = true;
+	byId("parts-panel").closest("aside").scrollTop = 0;
 };
 document.addEventListener("keydown", (event) => {
 	if (!body.hasAttribute("data-placing")) return;
@@ -369,7 +574,10 @@ byId("delete-hotspot").onclick = () => {
 };
 
 byId("controls").oninput = ({ target }) => {
-	if (target.closest("#hotspot-editor")) return;
+	if (
+		target.closest("#hotspot-editor, #parts-panel, #tour-panel, #draft-panel")
+	)
+		return;
 	const { id, type } = target;
 	let value = target.value;
 	if (type === "checkbox") value = target.checked;
@@ -381,9 +589,14 @@ byId("controls").oninput = ({ target }) => {
 };
 play.onclick = () => apply({ playing: !viewer.get().playing });
 byId("reset").onclick = () => {
+	tourUI.stop();
 	setPlacement(false);
 	pins.close();
 	window.scrollTo(0, 0);
+	restoreEdits(initialEdits);
+	viewer.setParts(parts);
+	viewer.setLayout(layout);
+	viewer.setTour(tour);
 	apply(restoreSettings(initial));
 	viewer.rewind();
 	notify("Scene settings reset.");
@@ -396,11 +609,34 @@ for (const size of ["desktop", "mobile"]) {
 	};
 }
 
-async function loadModel(file, template, opening = false) {
+function installModel(buffer, stats, kind) {
+	source = buffer;
+	body.dataset.source = kind;
+	const clips = viewer.clips();
+	byId("clip").replaceChildren(...clips.map((name, i) => new Option(name, i)));
+	byId("animation-panel").hidden = !clips.length;
+	byId("rotor").hidden = clips.length > 0;
+	byId("part-count").textContent = String(viewer.parts().length);
+	byId("object-scope").hidden = viewer.models().length < 2;
+	if (byId("object-scope").hidden) switchScope(false);
+	byId("speed").querySelector("option[data-custom]")?.remove();
+	const size =
+		buffer.byteLength < 1048576
+			? `${Math.ceil(buffer.byteLength / 1024)} KiB`
+			: `${(buffer.byteLength / 1048576).toFixed(2)} MiB`;
+	metrics.textContent = `${stats.triangles.toLocaleString("en-US")} tris · ${size}`;
+}
+
+async function loadModel(file, template, mode) {
 	if (!viewer || busy || lost) return;
+	const opening = mode === "project-file";
+	const adding = mode === "append-model";
+	tourUI.stop();
 	busy = true;
 	updateControls();
-	notify(opening ? "Opening project…" : "Loading model…");
+	notify(
+		opening ? "Opening project…" : adding ? "Adding model…" : "Loading model…",
+	);
 	let message;
 	try {
 		if (opening) {
@@ -422,46 +658,57 @@ async function loadModel(file, template, opening = false) {
 		if (!file && !model.ok)
 			throw new Error("Sample unavailable. Import your own GLB.");
 		const bytes = await model.arrayBuffer();
+		if (adding) {
+			const { mergeModels } = await import("./merge.mjs");
+			const position = await viewer.placement(bytes);
+			const buffer = mergeModels(source, bytes, position);
+			const previous = viewer.get();
+			const first = viewer.parts().length;
+			const stats = await viewer.load(buffer, edits());
+			setPlacement(false);
+			pins.close();
+			installModel(buffer, stats, "composition");
+			apply(previous);
+			partsUI.select(first);
+			modelUI.update(viewer.models(), layout);
+			modelUI.select(viewer.models().length - 1);
+			endEdit();
+			remember();
+			message = "Model added. Use Undo to remove it.";
+			return;
+		}
 		const project = opening ? decodeProject(bytes) : null;
 		const buffer = project?.buffer ?? bytes;
 		const nextPins = project?.hotspots ?? validateHotspots(template?.hotspots);
-		const stats = await viewer.load(buffer);
+		const stats = await viewer.load(buffer, project ?? {});
+		draft.pause();
 		setPlacement(false);
 		pins.close();
 		hotspots = nextPins;
 		refreshPins();
-		const clips = viewer.clips();
-		byId("clip").replaceChildren(
-			...clips.map((name, i) => new Option(name, i)),
+		installModel(
+			buffer,
+			stats,
+			project ? "project" : file ? "local" : (template?.id ?? "kino"),
 		);
-		byId("animation-panel").hidden = !clips.length;
-		byId("rotor").hidden = clips.length > 0;
-		source = buffer;
-		body.dataset.source = project
-			? "project"
-			: file
-				? "local"
-				: (template?.id ?? "kino");
+		restoreEdits(project ?? {});
+		initialEdits = edits();
 		initial = {
 			rimColor: null,
 			...defaults,
 			...template?.view,
 			...project?.settings,
 		};
-		byId("speed").querySelector("option[data-custom]")?.remove();
 		matte.color = initial.color;
 		title.value =
 			project?.title ?? template?.title ?? (file ? defaultTitle : "Kino 35");
 		apply(restoreSettings(initial));
+		partsUI.select(0);
 		endEdit();
 		cursor = -1;
 		remember();
-		const size =
-			buffer.byteLength < 1048576
-				? `${Math.ceil(buffer.byteLength / 1024)} KiB`
-				: `${(buffer.byteLength / 1048576).toFixed(2)} MiB`;
-		metrics.textContent = `${stats.triangles.toLocaleString("en-US")} tris · ${size}`;
 		message = project ? "Project opened." : file ? "GLB loaded." : "";
+		return true;
 	} catch (error) {
 		notify(error.message, true);
 	} finally {
@@ -474,13 +721,14 @@ async function loadModel(file, template, opening = false) {
 for (const [button, field] of [
 	["import", "file"],
 	["open-project", "project-file"],
+	["append-button", "append-model"],
 ]) {
 	const input = byId(field);
 	byId(button).onclick = () => input.click();
 	input.onchange = () => {
 		const file = input.files[0];
 		input.value = "";
-		if (file) loadModel(file, null, field === "project-file");
+		if (file) loadModel(file, null, field);
 	};
 }
 window.addEventListener("dragover", (event) => {
@@ -500,21 +748,29 @@ window.addEventListener("drop", (event) => {
 		return;
 	}
 	const file = event.dataTransfer.files[0];
-	loadModel(file, null, /\.web3d$/i.test(file.name));
+	loadModel(file, null, /\.web3d$/i.test(file.name) ? "project-file" : "file");
 });
+
+function projectFile(data = scene(), buffer = source) {
+	// Omit untouched additions to keep 1.x projects portable.
+	for (const [key, fallback] of Object.entries(LIGHT_DEFAULTS))
+		if (data.settings[key] === fallback) delete data.settings[key];
+	return encodeProject({
+		buffer,
+		...data,
+		title: data.title.trim() || defaultTitle,
+	});
+}
 
 byId("save-project").onclick = async () => {
 	if (!source || busy || lost) return;
+	tourUI.stop();
 	busy = true;
 	updateControls();
 	notify("Saving project…");
 	try {
 		const { downloadBlob } = await import("./export.mjs");
-		const file = encodeProject({
-			buffer: source,
-			...scene(),
-			title: title.value.trim() || defaultTitle,
-		});
+		const file = projectFile();
 		downloadBlob(new Blob([file]), "Web3D-project.web3d");
 		busy = false;
 		notify("Project saved. Use Open project to keep editing.");
@@ -528,6 +784,7 @@ byId("save-project").onclick = async () => {
 
 byId("export").onclick = async () => {
 	if (!source || busy || lost) return;
+	tourUI.stop();
 	busy = true;
 	updateControls();
 	notify("Preparing ZIP…");
@@ -538,6 +795,7 @@ byId("export").onclick = async () => {
 			viewer.get(),
 			title.value.trim() || defaultTitle,
 			hotspots,
+			edits(),
 		);
 		busy = false;
 		notify("ZIP ready. See the included instructions to run your site.");
@@ -551,6 +809,7 @@ byId("export").onclick = async () => {
 
 canvas.addEventListener("webglcontextlost", (event) => {
 	event.preventDefault();
+	tourUI.stop();
 	setPlacement(false);
 	lost = true;
 	updateControls();
@@ -578,7 +837,9 @@ async function start() {
 	viewer = createViewer(canvas, {
 		homeView: () => initial,
 		onRender: pins.update,
+		onCamera: sync,
 		onChange(values) {
+			tourUI.stop();
 			sync(values);
 			if (source && !busy) remember(canvas);
 		},
@@ -594,6 +855,7 @@ async function start() {
 	});
 	await loadModel(null, template);
 	window.addEventListener("pagehide", (event) => {
+		tourUI.stop();
 		if (!event.persisted) {
 			pins.dispose();
 			viewer.dispose();

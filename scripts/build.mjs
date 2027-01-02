@@ -40,6 +40,8 @@ for (const file of [
 	"studio/validate.mjs",
 	"studio/engine.mjs",
 	"studio/lighting.mjs",
+	"studio/maps.mjs",
+	"studio/read-image.mjs",
 	"studio/merge.mjs",
 	"studio/parts.mjs",
 	"studio/parts-ui.mjs",
@@ -66,6 +68,7 @@ for (const file of ["three.core.js", "three.module.js"])
 	copy(`node_modules/three/build/${file}`, `vendor/${file}`);
 for (const file of [
 	"loaders/GLTFLoader.js",
+	"loaders/HDRLoader.js",
 	"utils/BufferGeometryUtils.js",
 	"utils/SkeletonUtils.js",
 	"environments/RoomEnvironment.js",

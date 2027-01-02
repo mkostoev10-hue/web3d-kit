@@ -104,6 +104,15 @@
           </fieldset>
           <div class="part-controls" id="model-controls" hidden></div>
           <div class="part-controls" id="parts-controls"></div>
+          <div id="map-panel" class="texture" hidden>
+            <div class="line">
+              <span>Color texture</span>
+              <input type="file" accept=".png,.jpg,.jpeg" hidden id="map-file" aria-label="Select color texture">
+              <button type="button" id="map-load">Choose image</button>
+              <button type="button" id="map-clear" hidden>Remove</button>
+            </div>
+            <p id="map-info">PNG or JPEG · up to 2048 × 2048</p>
+          </div>
         </details>
         <details id="tour-panel">
           <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg>Camera tour<span class="panel-count" id="shot-count"></span></summary>
@@ -167,6 +176,15 @@
             <summary>Light direction &amp; exposure</summary>
             <div id="lighting-controls"></div>
             <button id="reset-lighting" type="button">Reset light controls</button>
+            <div id="environment-panel" class="texture">
+              <div class="line">
+                <span>Reflections</span>
+                <input type="file" accept=".hdr,.png,.jpg,.jpeg" hidden id="environment-file" aria-label="Select a panorama">
+                <button type="button" id="environment-load">Choose panorama</button>
+                <button type="button" id="environment-clear" hidden>Remove</button>
+              </div>
+              <p id="environment-info">2:1 HDR, PNG or JPEG · up to 2048 × 1024</p>
+            </div>
           </details>
         </section>
         <section>

@@ -236,3 +236,25 @@ test("extended lighting is bounded, and cannot slip into a legacy header", () =>
 		assert.throws(() => decodeProject(bad), /lighting/);
 	}
 });
+
+test("pixel blocks round-trip before the GLB and never hide a malformed file", () => {
+	const map = {
+		slot: 0,
+		width: 2,
+		height: 1,
+		format: "rgba8",
+		pixels: Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8).buffer,
+	};
+	const scene = { buffer, ...data, maps: [map] };
+	const file = encodeProject(scene);
+	assert.equal(new Uint8Array(file)[7], 2);
+	assert.deepEqual(decodeProject(file), scene);
+	assert.deepEqual(file.slice(-buffer.byteLength), buffer);
+	assert.throws(() => encodeProject({ ...scene, maps: [map, map] }));
+	const corrupt = withMetadata({
+		...data,
+		maps: [{ slot: 0, format: "rgba8", width: 20, height: 40 }],
+	});
+	new Uint8Array(corrupt)[7] = 2;
+	assert.throws(() => decodeProject(corrupt));
+});

@@ -1,6 +1,7 @@
 import { mountDraft } from "./draft.mjs";
 import { createHotspots, MAX_HOTSPOTS, validateHotspots } from "./hotspots.mjs";
 import { LIGHT_DEFAULTS, LIGHT_LIMITS } from "./lighting.mjs";
+import { mapBytes } from "./maps.mjs";
 import { mountParts } from "./parts-ui.mjs";
 import { decodeProject, encodeProject, MAX_PROJECT_BYTES } from "./project.mjs";
 import { mountTour } from "./tour-ui.mjs";
@@ -220,11 +221,16 @@ function apply(values, group) {
 
 let hotspots = [];
 let parts = [],
+	maps = [],
 	layout = [],
 	tour = [],
 	initialEdits = {},
 	previewing = false;
 const partsUI = mountParts(byId("parts-controls"), {
+	onSelect(part) {
+		byId("map-panel").hidden = !part.uv;
+		if (part.uv) refreshImage("map", part.id);
+	},
 	onChange(next, group) {
 		if (busy || lost) return;
 		tourUI.stop();
@@ -238,6 +244,67 @@ const partsUI = mountParts(byId("parts-controls"), {
 		partsUI.update(viewer.parts(), parts);
 	},
 });
+byId("part-color").closest("label").after(byId("map-panel"));
+
+function refreshImage(prefix, slot) {
+	const map = maps.find((item) => item.slot === slot);
+	const load = byId(`${prefix}-load`);
+	byId(`${prefix}-clear`).hidden = !map;
+	load.textContent = map
+		? "Replace"
+		: slot === "environment"
+			? "Choose panorama"
+			: "Choose image";
+	byId(`${prefix}-info`).textContent = map
+		? `${map.width} × ${map.height} · ${map.format === "rgba16f" ? "HDR" : "sRGB"}`
+		: slot === "environment"
+			? "2:1 HDR, PNG or JPEG · up to 2048 × 1024"
+			: "PNG or JPEG · up to 2048 × 2048";
+}
+
+async function changeImage(slot, file) {
+	if (!source || busy || lost) return;
+	tourUI.stop();
+	busy = true;
+	updateControls();
+	notify("Updating scene…");
+	const selected = partsUI.selected();
+	const model = modelUI.selected();
+	try {
+		const next = maps.filter((item) => item.slot !== slot);
+		if (file) {
+			const { readImage } = await import("./read-image.mjs");
+			next.push(await readImage(file, slot));
+		}
+		const previous = viewer.get();
+		const stats = await viewer.load(source, { ...edits(), maps: next });
+		maps = next;
+		installModel(source, stats, body.dataset.source);
+		apply(previous);
+		modelUI.update(viewer.models(), layout);
+		modelUI.select(model);
+		partsUI.select(selected);
+		endEdit();
+		remember();
+		notify("");
+	} catch (error) {
+		notify(error.message, true);
+	} finally {
+		busy = false;
+		updateControls();
+	}
+}
+for (const prefix of ["map", "environment"]) {
+	const slot = () => (prefix === "map" ? partsUI.selected() : "environment");
+	const input = byId(`${prefix}-file`);
+	byId(`${prefix}-load`).onclick = () => input.click();
+	byId(`${prefix}-clear`).onclick = () => changeImage(slot());
+	input.onchange = () => {
+		const file = input.files[0];
+		input.value = "";
+		if (file) changeImage(slot(), file);
+	};
+}
 const modelUI = mountParts(byId("model-controls"), {
 	groups: true,
 	onChange(next, group) {
@@ -346,26 +413,41 @@ function endEdit() {
 }
 function remember(group) {
 	const data = JSON.stringify(scene());
-	if (steps[cursor]?.data === data && steps[cursor].source === source) return;
+	const same = (step) =>
+		step?.data === data && step.source === source && step.maps === maps;
+	if (same(steps[cursor])) return;
 	steps.length = cursor + 1;
 	if (group && group === editing) steps.pop();
-	if (steps.at(-1)?.data !== data || steps.at(-1).source !== source) {
+	if (!same(steps.at(-1))) {
 		steps.push({
 			data,
 			source,
+			maps,
+			part: partsUI.selected(),
+			model: modelUI.selected(),
 			kind: body.dataset.source,
 			pin: pinList.selectedIndex,
 		});
 		editing = group;
 	} else endEdit();
 	if (steps.length > 51) steps.shift();
-	if (steps.at(-2)?.source !== source) {
-		const buffers = new Set(steps.map((step) => step.source));
+	if (steps.at(-2)?.source !== source || steps.at(-2)?.maps !== maps) {
+		const buffers = new Set();
 		let bytes = 0;
-		for (const buffer of buffers) bytes += buffer.byteLength;
-		while (bytes > fileLimit * 2) {
-			const oldest = steps.shift().source;
-			if (steps[0].source !== oldest) bytes -= oldest.byteLength;
+		for (let i = steps.length - 1; i >= 0; i--) {
+			const step = steps[i];
+			for (const buffer of [
+				step.source,
+				...step.maps.map((map) => map.pixels),
+			]) {
+				if (buffers.has(buffer)) continue;
+				buffers.add(buffer);
+				bytes += buffer.byteLength;
+			}
+			if (bytes > fileLimit * 2) {
+				steps.splice(0, i + 1);
+				break;
+			}
 		}
 	}
 	cursor = steps.length - 1;
@@ -384,11 +466,16 @@ async function restore(delta) {
 	setPlacement(false);
 	pins.close();
 	const saved = JSON.parse(step.data);
-	if (step.source !== source) {
+	const reload = step.source !== source || step.maps !== maps;
+	if (reload) {
 		busy = true;
 		updateControls();
 		try {
-			const stats = await viewer.load(step.source, saved);
+			const stats = await viewer.load(step.source, {
+				...saved,
+				maps: step.maps,
+			});
+			maps = step.maps;
 			installModel(step.source, stats, step.kind);
 		} catch (error) {
 			notify(error.message, true);
@@ -410,6 +497,10 @@ async function restore(delta) {
 	viewer.set({ rimColor: null, ...restoreSettings(saved.settings) });
 	sync(viewer.get());
 	partsUI.update(viewer.parts(), parts);
+	if (reload) {
+		partsUI.select(step.part);
+		modelUI.select(step.model);
+	}
 	updateHistory();
 	draft.changed();
 	notify(delta < 0 ? "Change undone." : "Change redone.");
@@ -575,7 +666,9 @@ byId("delete-hotspot").onclick = () => {
 
 byId("controls").oninput = ({ target }) => {
 	if (
-		target.closest("#hotspot-editor, #parts-panel, #tour-panel, #draft-panel")
+		target.closest(
+			"#hotspot-editor, #parts-panel, #tour-panel, #draft-panel, #environment-panel",
+		)
 	)
 		return;
 	const { id, type } = target;
@@ -611,6 +704,7 @@ for (const size of ["desktop", "mobile"]) {
 
 function installModel(buffer, stats, kind) {
 	source = buffer;
+	refreshImage("environment", "environment");
 	body.dataset.source = kind;
 	const clips = viewer.clips();
 	byId("clip").replaceChildren(...clips.map((name, i) => new Option(name, i)));
@@ -625,6 +719,9 @@ function installModel(buffer, stats, kind) {
 			? `${Math.ceil(buffer.byteLength / 1024)} KiB`
 			: `${(buffer.byteLength / 1048576).toFixed(2)} MiB`;
 	metrics.textContent = `${stats.triangles.toLocaleString("en-US")} tris · ${size}`;
+	if (maps.length)
+		metrics.title = `${(mapBytes(maps) / 1048576).toFixed(2)} MiB of extra textures`;
+	else metrics.removeAttribute("title");
 }
 
 async function loadModel(file, template, mode) {
@@ -664,7 +761,7 @@ async function loadModel(file, template, mode) {
 			const buffer = mergeModels(source, bytes, position);
 			const previous = viewer.get();
 			const first = viewer.parts().length;
-			const stats = await viewer.load(buffer, edits());
+			const stats = await viewer.load(buffer, { ...edits(), maps });
 			setPlacement(false);
 			pins.close();
 			installModel(buffer, stats, "composition");
@@ -682,6 +779,7 @@ async function loadModel(file, template, mode) {
 		const nextPins = project?.hotspots ?? validateHotspots(template?.hotspots);
 		const stats = await viewer.load(buffer, project ?? {});
 		draft.pause();
+		maps = project?.maps ?? [];
 		setPlacement(false);
 		pins.close();
 		hotspots = nextPins;
@@ -751,13 +849,14 @@ window.addEventListener("drop", (event) => {
 	loadModel(file, null, /\.web3d$/i.test(file.name) ? "project-file" : "file");
 });
 
-function projectFile(data = scene(), buffer = source) {
+function projectFile(data = scene(), buffer = source, images = maps) {
 	// Omit untouched additions to keep 1.x projects portable.
 	for (const [key, fallback] of Object.entries(LIGHT_DEFAULTS))
 		if (data.settings[key] === fallback) delete data.settings[key];
 	return encodeProject({
 		buffer,
 		...data,
+		...(images.length && { maps: images }),
 		title: data.title.trim() || defaultTitle,
 	});
 }
@@ -795,7 +894,7 @@ byId("export").onclick = async () => {
 			viewer.get(),
 			title.value.trim() || defaultTitle,
 			hotspots,
-			edits(),
+			{ ...edits(), maps },
 		);
 		busy = false;
 		notify("ZIP ready. See the included instructions to run your site.");

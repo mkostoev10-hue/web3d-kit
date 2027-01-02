@@ -7,7 +7,7 @@ function element(tag, className, ...children) {
 	return node;
 }
 
-export function mountParts(container, { onChange, groups = false }) {
+export function mountParts(container, { onChange, onSelect, groups = false }) {
 	const prefix = groups ? "model-" : "part-";
 	const noun = groups ? "model" : "object";
 	const fields = {};
@@ -121,6 +121,7 @@ export function mountParts(container, { onChange, groups = false }) {
 	function render() {
 		const part = list[selected()];
 		if (!part) return;
+		onSelect?.(part);
 		const edit = current();
 		editor.disabled = !edit && edits.length >= MAX_PARTS;
 		message.textContent = editor.disabled

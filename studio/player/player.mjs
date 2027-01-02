@@ -138,6 +138,11 @@ async function start() {
 	}
 
 	pins.set(settings.hotspots);
+	if (settings.maps !== undefined) {
+		const { unpackMaps } = await import("./maps.mjs");
+		const response = await local("./maps.bin");
+		settings.maps = unpackMaps(settings.maps, await response.arrayBuffer());
+	}
 	await viewer.load(buffer, settings);
 	tour.hidden = !shots.length;
 	shot.add(new Option("Free view", ""));

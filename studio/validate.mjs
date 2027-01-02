@@ -168,7 +168,7 @@ function checkGeometry(data, views, accessors) {
 	return largestIndex;
 }
 
-function dimensions(image, bytes) {
+export function dimensions(image, bytes) {
 	if (
 		image.mimeType === "image/png" &&
 		bytes.byteLength >= 33 &&

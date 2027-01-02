@@ -98,7 +98,7 @@ export function mountDraft({ current, serialize, restore }) {
 		writing = true;
 		try {
 			const data = JSON.parse(step.data);
-			const file = serialize(data, step.source);
+			const file = serialize(data, step.source, step.maps);
 			saved = await record(db, "save", saved?.revision, {
 				title: data.title.trim() || "Untitled scene",
 				file,

@@ -20,6 +20,7 @@ async function openSite(page) {
 		".css": "text/css",
 		".json": "application/json",
 		".glb": "model/gltf-binary",
+		".bin": "application/octet-stream",
 	};
 	await page.route("**/*", (route) => {
 		const url = route.request().url();
@@ -82,6 +83,93 @@ async function loadCube(page) {
 	await expect(ready).toHaveAttribute("data-source", "local");
 	return cube;
 }
+
+test("private image names stay out of projects and exports as textures and HDR lighting survive both", async ({
+	page,
+}) => {
+	test.setTimeout(60000);
+	const errors = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	const cube = await loadCube(page);
+	const png = await page.evaluate(() => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 16;
+		canvas.height = 16;
+		const ctx = canvas.getContext("2d");
+		ctx.fillStyle = "#884422";
+		ctx.fillRect(0, 0, 16, 16);
+		return canvas.toDataURL().split(",")[1];
+	});
+	await page.locator("#parts-panel summary").click();
+	await page.locator("#map-file").setInputFiles({
+		name: "private-draft.png",
+		mimeType: "image/png",
+		buffer: Buffer.from(png, "base64"),
+	});
+	await expect(page.locator("#map-info")).toContainText("16 × 16");
+	await page.locator("#light-direction summary").click();
+	const input = page.locator("#environment-file");
+	const hdr = {
+		name: "private-draft.hdr",
+		mimeType: "application/octet-stream",
+		buffer: Buffer.concat([
+			Buffer.from("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 32 +X 64\n"),
+			Buffer.alloc(64 * 32 * 4, 128),
+		]),
+	};
+	await input.setInputFiles(hdr);
+	await expect(page.locator("#environment-info")).toHaveText("64 × 32 · HDR", {
+		timeout: 10000,
+	});
+	const check = async () => {
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const scene = window.modelScene;
+					const pixels = scene.getObjectByName("Cube").material.map?.image.data;
+					return [
+						pixels ? Array.from(pixels.slice(0, 4)) : null,
+						scene.environment.image.width,
+						scene.environment.image.data?.BYTES_PER_ELEMENT,
+					];
+				}),
+			)
+			.toEqual([[136, 68, 34, 255], 64, 2]);
+	};
+	await check();
+	await input.setInputFiles({ ...hdr, buffer: hdr.buffer.subarray(0, -1) });
+	await expect(page.locator("#status[data-error]")).toContainText("Radiance");
+	await check();
+	await page.locator("#map-clear").click();
+	await expect(page.locator("#map-clear")).toBeHidden();
+	await page.locator("#undo").click();
+	await check();
+	const file = await download(page, "#save-project");
+	expect(file.includes(Buffer.from("private-draft"))).toBe(false);
+	await page.locator("#file").setInputFiles(cube);
+	await expect(page.locator("#map-clear")).toBeHidden();
+	await page.locator("#project-file").setInputFiles({
+		name: "local.web3d",
+		mimeType: "application/octet-stream",
+		buffer: file,
+	});
+	await expect(page.locator("body[data-ready]")).toHaveAttribute(
+		"data-source",
+		"project",
+	);
+	await check();
+	const settings = await openSite(page);
+	expect(JSON.stringify(settings)).not.toContain("private-draft");
+	expect(settings.maps).toMatchObject([
+		{ slot: 0, format: "rgba8" },
+		{ slot: "environment", format: "rgba16f" },
+	]);
+	await check();
+	expect(errors).toEqual([]);
+});
 
 test("local drafts are opt-in, recover changes and protect a newer version in another tab", async ({
 	page,

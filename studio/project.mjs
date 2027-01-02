@@ -1,5 +1,6 @@
 import { validateHotspots } from "./hotspots.mjs";
 import { LIGHT_DEFAULTS, validateLighting } from "./lighting.mjs";
+import { describeMaps, mapBytes, packMaps, unpackMaps } from "./maps.mjs";
 import { validateLayout, validateParts } from "./parts.mjs";
 import { validateTour } from "./tour.mjs";
 import { validateGLB } from "./validate.mjs";
@@ -80,10 +81,11 @@ function metadata(buffer, data, version) {
 }
 
 // WEB3D + two reserved zero bytes + version + uint32 LE JSON size + UTF-8 JSON + GLB.
-export function encodeProject({ buffer, ...data }) {
+export function encodeProject({ buffer, maps, ...data }) {
 	// Keep simple projects readable by 1.x. Older editors must reject enhanced
 	// projects instead of silently dropping their objects or camera shots.
 	const version =
+		maps !== undefined ||
 		"parts" in data ||
 		"tour" in data ||
 		"layout" in data ||
@@ -92,15 +94,18 @@ export function encodeProject({ buffer, ...data }) {
 		)
 			? 2
 			: 1;
-	const json = encoder.encode(JSON.stringify(metadata(buffer, data, version)));
-	const size = header + json.length + buffer.byteLength;
+	const meta = metadata(buffer, data, version);
+	if (maps !== undefined) meta.maps = describeMaps(maps, buffer.byteLength);
+	const json = encoder.encode(JSON.stringify(meta));
+	const size = header + json.length + mapBytes(maps ?? []) + buffer.byteLength;
 	check(json.length <= maxMetadata(version) && size <= MAX_PROJECT_BYTES);
 	const file = new Uint8Array(size);
 	file.set(magic);
 	file[7] = version;
 	new DataView(file.buffer).setUint32(8, json.length, true);
 	file.set(json, header);
-	file.set(new Uint8Array(buffer), header + json.length);
+	if (maps) file.set(packMaps(maps), header + json.length);
+	file.set(new Uint8Array(buffer), size - buffer.byteLength);
 	return file.buffer;
 }
 
@@ -122,6 +127,11 @@ export function decodeProject(file) {
 	} catch {
 		throw new Error("Invalid Web3D project metadata.");
 	}
-	const buffer = file.slice(end);
-	return { buffer, ...metadata(buffer, data, bytes[7]) };
+	const extras = {};
+	if (bytes[7] === 2 && data && Object.hasOwn(data, "maps")) {
+		extras.maps = unpackMaps(data.maps, file, end, true);
+		delete data.maps;
+	}
+	const buffer = file.slice(end + mapBytes(extras.maps ?? []));
+	return { buffer, ...metadata(buffer, data, bytes[7]), ...extras };
 }

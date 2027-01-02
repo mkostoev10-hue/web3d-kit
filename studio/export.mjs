@@ -1,5 +1,6 @@
 import { validateHotspots } from "./hotspots.mjs";
 import { validateLighting } from "./lighting.mjs";
+import { describeMaps, packMaps } from "./maps.mjs";
 import { validateLayout, validateParts } from "./parts.mjs";
 import { validateTour } from "./tour.mjs";
 import { validateGLB } from "./validate.mjs";
@@ -14,6 +15,7 @@ export const PLAYER_FILES = Object.freeze({
 	"README.md": "studio/player/README.md",
 	"engine.mjs": "studio/engine.mjs",
 	"lighting.mjs": "studio/lighting.mjs",
+	"maps.mjs": "studio/maps.mjs",
 	"parts.mjs": "studio/parts.mjs",
 	"tour.mjs": "studio/tour.mjs",
 	"validate.mjs": "studio/validate.mjs",
@@ -33,6 +35,7 @@ function serializeSettings(
 	defaults,
 	hotspots,
 	{ parts, layout, tour },
+	descriptors,
 ) {
 	const clean = {};
 	for (const [key, fallback] of Object.entries(defaults)) {
@@ -64,6 +67,7 @@ function serializeSettings(
 		clean.rimColor = settings.rimColor;
 	}
 	clean.hotspots = validateHotspots(hotspots);
+	if (descriptors.length) clean.maps = descriptors;
 	if (parts !== undefined) clean.parts = validateParts(parts);
 	if (layout !== undefined) clean.layout = validateLayout(layout);
 	if (tour !== undefined) clean.tour = validateTour(tour);
@@ -128,7 +132,14 @@ export async function downloadSite(
 		throw new Error(
 			"Invalid animation settings. Reset the view and try again.",
 		);
-	const json = serializeSettings(settings, DEFAULTS, hotspots, edits);
+	const descriptors = describeMaps(edits.maps ?? [], buffer.byteLength);
+	const json = serializeSettings(
+		settings,
+		DEFAULTS,
+		hotspots,
+		edits,
+		descriptors,
+	);
 	const { strToU8, zipSync } = await import(
 		"three/addons/libs/fflate.module.js"
 	);
@@ -136,6 +147,7 @@ export async function downloadSite(
 		"model.glb": [new Uint8Array(buffer), { level: 0 }],
 		"settings.json": strToU8(json),
 	};
+	if (descriptors.length) files["maps.bin"] = packMaps(edits.maps);
 	await Promise.all(
 		Object.entries(PLAYER_FILES).map(async ([key, path]) => {
 			const text = await readFile(path);

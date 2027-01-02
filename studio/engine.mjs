@@ -2,6 +2,7 @@ import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { LIGHT_DEFAULTS, LIGHT_LIMITS } from "./lighting.mjs";
+import { describeMaps } from "./maps.mjs";
 import { createParts, validateLayout, validateParts } from "./parts.mjs";
 import { sampleTour, validateTour } from "./tour.mjs";
 import { validateGLB } from "./validate.mjs";
@@ -194,7 +195,31 @@ function modelGroups(scene) {
 	});
 }
 
-function prepare({ scene, scenes, parser, animations }) {
+function textureFrom({ width, height, slot, format, pixels }) {
+	const hdr = format === "rgba16f";
+	const texture = new T.DataTexture(
+		hdr ? new Uint16Array(pixels) : new Uint8Array(pixels),
+		width,
+		height,
+		T.RGBAFormat,
+		hdr ? T.HalfFloatType : T.UnsignedByteType,
+	);
+	texture.colorSpace = hdr ? T.LinearSRGBColorSpace : T.SRGBColorSpace;
+	texture.magFilter = T.LinearFilter;
+	if (slot === "environment") {
+		texture.flipY = true;
+		texture.mapping = T.EquirectangularReflectionMapping;
+		texture.minFilter = T.LinearFilter;
+	} else {
+		texture.wrapS = texture.wrapT = T.RepeatWrapping;
+		texture.generateMipmaps = true;
+		texture.minFilter = T.LinearMipmapLinearFilter;
+	}
+	texture.needsUpdate = true;
+	return texture;
+}
+
+function prepare({ scene, scenes, parser, animations }, maps) {
 	const models = modelGroups(scene);
 	const box = modelBounds(scene);
 	const bounds = box.clone();
@@ -310,6 +335,17 @@ function prepare({ scene, scenes, parser, animations }) {
 	});
 	if (!meshes.length)
 		throw new Error("Choose a GLB with a mesh in its default scene.");
+	const textures = new Map();
+	for (const map of maps) {
+		if (map.slot === "environment") {
+			if (map.width < 64)
+				throw new Error("Use a panorama at least 64 pixels wide.");
+		} else if (!meshes[map.slot]?.geometry.attributes.uv)
+			throw new Error(
+				"Choose a part with UV coordinates to apply a color texture.",
+			);
+		textures.set(map.slot, textureFrom(map));
+	}
 	// GLTFLoader may replace the source mesh name with its node's name
 	// or create a parent group for a mesh with several primitives.
 	const paintable = (mesh, material) => {
@@ -370,7 +406,7 @@ function prepare({ scene, scenes, parser, animations }) {
 		}
 	}
 
-	const objects = createParts(meshes, { animated });
+	const objects = createParts(meshes, { animated, textures });
 	let meshIndex = 0;
 	for (const [index, model] of models.entries()) {
 		const from = meshIndex;
@@ -387,6 +423,7 @@ function prepare({ scene, scenes, parser, animations }) {
 		half,
 		bounds,
 		objects,
+		environment: textures.get("environment"),
 		layout,
 		meshes,
 		materials,
@@ -425,6 +462,7 @@ function prepare({ scene, scenes, parser, animations }) {
 		},
 		dispose() {
 			objects.dispose();
+			for (const texture of textures.values()) texture.dispose();
 			layout.dispose();
 			mixer?.stopAllAction();
 			mixer?.uncacheRoot(scene);
@@ -856,7 +894,7 @@ export function createViewer(
 		"webglcontextrestored",
 		() => {
 			studio = environment(renderer);
-			scene.environment = studio.texture;
+			scene.environment = active?.environment ?? studio.texture;
 			lost = false;
 			schedule();
 		},
@@ -932,18 +970,23 @@ export function createViewer(
 			last = 0;
 			schedule();
 		},
-		async load(buffer, { parts = [], layout = [], tour: shots = [] } = {}) {
+		async load(
+			buffer,
+			{ parts = [], layout = [], tour: shots = [], maps = [] } = {},
+		) {
 			if (signal.aborted) throw new Error("Viewer has been disposed.");
 			const nextTour = validateTour(shots);
 			const version = ++generation;
 			const stats = validateGLB(buffer);
+			describeMaps(maps, buffer.byteLength);
 			const gltf = await decode(buffer);
 			const previous = active;
 			const previousTour = tour;
 			try {
 				if (signal.aborted || version !== generation)
 					throw new DOMException("Model load superseded.", "AbortError");
-				active = prepare(gltf);
+				active = prepare(gltf, maps);
+				scene.environment = active.environment ?? studio.texture;
 				active.style(settings, parts, layout);
 				tour = nextTour;
 				active.select(0);
@@ -955,6 +998,7 @@ export function createViewer(
 				else release(gltf.scenes);
 				active = previous;
 				tour = previousTour;
+				scene.environment = active?.environment ?? studio.texture;
 				if (active) scene.add(active.pivot);
 				schedule();
 				throw error;

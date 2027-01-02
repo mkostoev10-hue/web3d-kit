@@ -102,7 +102,10 @@ function transform(mesh, edit, saved) {
 	}
 }
 
-export function createParts(meshes, { animated, groups = false } = {}) {
+export function createParts(
+	meshes,
+	{ animated, groups = false, textures = new Map() } = {},
+) {
 	const list = meshes.map((mesh, id) => {
 		// GLTFLoader names primitives of a multi-material node mesh_0, mesh_1, ...
 		const labels =
@@ -124,6 +127,7 @@ export function createParts(meshes, { animated, groups = false } = {}) {
 			transformable: canTransform(mesh, animated),
 		};
 		if (!groups) readMaterial(part, mesh.material);
+		if (!groups) part.uv = Boolean(mesh.geometry?.attributes?.uv);
 		return part;
 	});
 	const saved = [];
@@ -153,7 +157,12 @@ export function createParts(meshes, { animated, groups = false } = {}) {
 		if (!groups)
 			for (const part of list) readMaterial(part, meshes[part.id].material);
 		const next = new Map();
-		for (const edit of edits) {
+		const changes = [...edits];
+		for (const id of textures.keys()) {
+			if (id !== "environment" && !edits.some((item) => item.id === id))
+				changes.push({ id });
+		}
+		for (const edit of changes) {
 			const { id, visible, color, roughness, metalness } = edit;
 			const mesh = meshes[id];
 			const original = { mesh };
@@ -164,16 +173,18 @@ export function createParts(meshes, { animated, groups = false } = {}) {
 			}
 			if (list[id].transformable) transform(mesh, edit, original);
 			if (groups) continue;
-			if (!color && roughness === undefined && metalness === undefined)
+			const map = textures.get(id);
+			if (!map && !color && roughness === undefined && metalness === undefined)
 				continue;
 
 			// Reuse private materials while dragging, leaving textures shared.
 			function paint(source) {
-				if (!color && !source.isMeshStandardMaterial) return source;
+				if (!map && !color && !source.isMeshStandardMaterial) return source;
 				const key = `${id}:${source.id}`;
 				const copy = next.get(key) ?? copies.get(key) ?? source.clone();
 				copies.delete(key);
 				next.set(key, copy);
+				if (map) copy.map = map;
 				if (color) copy.color.set(color);
 				else copy.color.copy(source.color);
 				if (source.isMeshStandardMaterial) {

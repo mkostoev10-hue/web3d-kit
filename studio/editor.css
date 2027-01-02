@@ -505,6 +505,19 @@ fieldset section {
 	overflow-wrap: anywhere;
 	margin-block: 5px;
 }
+.texture button {
+	font-size: 13px;
+	color: #0959bd;
+	min-height: 42px;
+}
+.texture p {
+	font-size: 12px;
+	color: var(--muted);
+	margin-bottom: 6px;
+}
+.texture [id$="-clear"] {
+	color: #9b2734;
+}
 #draft-load {
 	color: #0959bd;
 }

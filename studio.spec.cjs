@@ -564,11 +564,15 @@ test("a local animated GLB keeps its selected clip and speed in the ZIP and resp
 		await expectAnimation(page, 1, 1.5, false);
 		await page.clock.runFor(80);
 		expect(await hub()).toBeCloseTo(rest);
-		// Also exercise user-initiated playback against the running browser clock.
-		await page.clock.resume();
 		await play.press("Enter");
 		await expect(play).toHaveAccessibleName(/^Pause/i);
-		await expect.poll(hub).not.toBe(rest);
+		// The first frame sets the time origin. Check motion on the second
+		// before testing continued playback on the running browser clock.
+		await page.clock.runFor(32);
+		const moving = await hub();
+		expect(moving).not.toBe(rest);
+		await page.clock.resume();
+		await expect.poll(hub).not.toBe(moving);
 		await page.locator("#reset").click();
 		await expectAnimation(page, 1, 1.5, false);
 		expect(await hub()).toBeCloseTo(rest);

@@ -73,6 +73,19 @@ h1 {
 	position: relative;
 	min-height: 0;
 }
+#poster {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+body[data-ready] #poster {
+	display: none;
+}
+:where(body:not([data-ready])) canvas {
+	visibility: hidden;
+}
 canvas {
 	display: block;
 	position: absolute;
@@ -94,6 +107,15 @@ canvas:active {
 	width: min(31rem, 100%);
 	text-align: center;
 	overflow: auto;
+}
+:where(#poster) ~ .message {
+	top: auto;
+	bottom: 0;
+	transform: translateX(-50%);
+	background: var(--paper);
+	border: 1px solid var(--line);
+	border-radius: 1.4rem;
+	padding: 0.7rem 1rem;
 }
 #retry {
 	font: inherit;

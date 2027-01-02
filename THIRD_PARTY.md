@@ -4,6 +4,10 @@ The [MIT license](LICENSE) covers Web3D Kit's original code, documentation,
 demo artwork and captures. Dependencies keep their own licenses. Keep this
 file, the project license and the original library headers with the built site.
 
+The three JPEGs in `studio/previews/` were captured from Web3D Kit's
+own watch, phone, turntable, speaker and coupe models rendered by Studio.
+Custom textures and environment maps are supplied by the editor user.
+
 ## Browser dependencies
 
 - **Three.js 0.187.0** (including its example modules) is distributed under

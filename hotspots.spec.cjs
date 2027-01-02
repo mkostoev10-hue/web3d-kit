@@ -17,6 +17,7 @@ async function openExport(page) {
 		".css": "text/css",
 		".json": "application/json",
 		".glb": "model/gltf-binary",
+		".jpg": "image/jpeg",
 	};
 	await page.route("**/*", (route) => {
 		const url = route.request().url();

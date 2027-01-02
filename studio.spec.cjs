@@ -42,6 +42,7 @@ async function serveExport(files) {
 		".css": "text/css",
 		".json": "application/json",
 		".glb": "model/gltf-binary",
+		".jpg": "image/jpeg",
 	};
 	const server = createServer((request, response) => {
 		const path = new URL(request.url, "http://localhost").pathname;

@@ -1,5 +1,6 @@
 export const MAX_SHOTS = 8;
 export const SHOT_MS = 1800;
+const fields = new Set(["azimuth", "elevation", "zoom", "label", "ms"]);
 
 export function validateTour(value) {
 	if (!Array.isArray(value) || value.length > MAX_SHOTS)
@@ -10,7 +11,11 @@ export function validateTour(value) {
 			!shot ||
 			typeof shot !== "object" ||
 			Array.isArray(shot) ||
-			Object.keys(shot).length !== 3 ||
+			Object.keys(shot).some((key) => !fields.has(key)) ||
+			(Object.hasOwn(shot, "label") &&
+				(typeof shot.label !== "string" || shot.label.length > 48)) ||
+			(Object.hasOwn(shot, "ms") &&
+				(!Number.isInteger(shot.ms) || shot.ms < 400 || shot.ms > 8000)) ||
 			!Object.hasOwn(shot, "azimuth") ||
 			!Object.hasOwn(shot, "elevation") ||
 			!Object.hasOwn(shot, "zoom") ||
@@ -25,20 +30,46 @@ export function validateTour(value) {
 			throw new Error(
 				`Invalid camera shot ${index + 1}. Check its angles and zoom.`,
 			);
-		return { azimuth, elevation, zoom };
+		const clean = { azimuth, elevation, zoom };
+		if (Object.hasOwn(shot, "label")) clean.label = shot.label;
+		if (Object.hasOwn(shot, "ms")) clean.ms = shot.ms;
+		return clean;
 	});
+}
+
+export function tourDuration(shots) {
+	let total = 0;
+	for (let i = 1; i < shots.length; i++) total += shots[i].ms ?? SHOT_MS;
+	return total;
+}
+
+// Each shot owns its incoming transition. Scroll and wall-clock previews use
+// identical segment boundaries even when the user reorders shots.
+export function shotPosition(shots, progress) {
+	if (!Number.isFinite(progress))
+		throw new RangeError("Invalid camera tour progress.");
+	let remaining = Math.min(1, Math.max(0, progress)) * tourDuration(shots);
+	for (let i = 1; i < shots.length; i++) {
+		const duration = shots[i].ms ?? SHOT_MS;
+		if (remaining < duration) return i - 1 + remaining / duration;
+		remaining -= duration;
+	}
+	return Math.max(0, shots.length - 1);
 }
 
 // The scroll controller samples an already validated tour on each frame.
 export function sampleTour(shots, progress) {
 	if (!shots.length) return null;
-	if (!Number.isFinite(progress))
-		throw new RangeError("Invalid camera tour progress.");
-	const position = Math.min(1, Math.max(0, progress)) * (shots.length - 1);
+	const position = shotPosition(shots, progress);
 	const index = Math.floor(position);
 	const from = shots[index];
 	const t = position - index;
-	if (!t) return { ...from };
+	if (!t)
+		return {
+			azimuth: from.azimuth,
+			elevation: from.elevation,
+			zoom: from.zoom,
+		};
 	const to = shots[index + 1];
 	// Match the showcase's quadratic ease-in-out at each stop.
 	const ease = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
@@ -62,7 +93,7 @@ export function playTour(shots, { onFrame, onEnd }) {
 		return () => {};
 	}
 
-	const duration = (views.length - 1) * SHOT_MS;
+	const duration = tourDuration(views);
 	let start, request;
 	function tick(now) {
 		if (request === null) return;

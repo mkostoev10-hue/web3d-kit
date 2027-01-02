@@ -80,6 +80,29 @@
 	background: transparent;
 	color: #922a29;
 }
+#tour-info:not([hidden]) {
+	display: grid;
+	align-items: center;
+	grid-template-columns: 80px minmax(0, 1fr);
+	gap: 6px 10px;
+	margin-top: 10px;
+}
+#tour-info .line {
+	grid-column: 1 / -1;
+}
+#tour-info [hidden] {
+	display: none;
+}
+#tour-label {
+	width: 100%;
+	min-width: 0;
+	height: 42px;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	background: #ffffffa8;
+	padding-inline: 10px;
+	font-size: max(1rem, 16px);
+}
 @media (hover: hover) and (pointer: fine) {
 	#tour-capture:enabled:hover,
 	.tour-edit button:enabled:hover,

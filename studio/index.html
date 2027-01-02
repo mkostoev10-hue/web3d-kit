@@ -23,6 +23,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
       <span>Gallery</span>
     </a>
+    <button hidden type="button" id="examples" aria-haspopup="dialog" aria-label="Example projects" title="Example projects">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>
+      <span>Scenes</span>
+    </button>
     <div class="files">
       <input hidden id="project-file" type="file" accept=".web3d" aria-label="Select a Web3D project">
       <button type="button" id="open-project" disabled aria-label="Open project" title="Open a local .web3d project up to 33 MiB">
@@ -97,6 +101,10 @@
             <button id="append-button" type="button" title="Place a second GLB alongside the scene. Combined limit 32 MiB.">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add GLB
             </button>
+          </div>
+          <div id="sample-model" hidden>
+            <select id="sample-select" aria-label="Sample to add"></select>
+            <button type="button" id="sample-add">Add sample</button>
           </div>
           <fieldset class="presets" id="object-scope" aria-label="Edit scope" hidden>
             <button type="button" id="edit-models" aria-pressed="false">Whole model</button>
@@ -200,9 +208,16 @@
             <input type="color" id="color" value="#ff622e" title="Custom color" aria-label="Custom tint color">
           </fieldset>
           <div id="finish"></div>
+          <div class="line" id="rim-controls" hidden>
+            <label class="picker" for="rimColor">Wheel rims <input id="rimColor" type="color" value="#999999"></label>
+            <button id="rim-reset" type="button">Original rims</button>
+          </div>
         </section>
         <section>
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>Camera</h3>
+          <div class="line">
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>Camera</h3>
+            <button type="button" id="save-poster" title="Save the current camera view as a JPEG without controls">Save poster</button>
+          </div>
           <div id="camera"></div>
         </section>
         <section>
@@ -220,5 +235,15 @@
     </aside>
   </main>
 </div>
+<dialog id="scene-browser" aria-labelledby="examples-title">
+  <div class="line">
+    <h2 id="examples-title">Example projects</h2>
+    <button type="button" id="close-examples" title="Close" aria-label="Close examples" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+    </button>
+  </div>
+  <p>Each project opens in a new tab. Keep this one open to continue editing.</p>
+  <div id="example-list"></div>
+</dialog>
 </body>
 </html>

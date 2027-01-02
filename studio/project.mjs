@@ -52,6 +52,7 @@ function metadata(buffer, data, version) {
 	const { title, settings, hotspots } = data;
 	check(typeof title === "string" && title.length <= 80 && title.trim());
 	check(Array.isArray(hotspots));
+	if (version === 1) check(!hotspots.some((pin) => pin?.anchor !== undefined));
 	check(settings && typeof settings === "object" && !Array.isArray(settings));
 	const { animations } = validateGLB(buffer, { playableOnly: true });
 	validateLighting(settings);
@@ -86,6 +87,8 @@ export function encodeProject({ buffer, maps, ...data }) {
 	// projects instead of silently dropping their objects or camera shots.
 	const version =
 		maps !== undefined ||
+		(Array.isArray(data.hotspots) &&
+			data.hotspots.some((pin) => pin?.anchor !== undefined)) ||
 		"parts" in data ||
 		"tour" in data ||
 		"layout" in data ||

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { playTour, sampleTour, validateTour } from "../studio/tour.mjs";
+import {
+	playTour,
+	sampleTour,
+	shotPosition,
+	tourDuration,
+	validateTour,
+} from "../studio/tour.mjs";
 
 const a = { azimuth: 170, elevation: -80, zoom: 0.5 };
 const b = { azimuth: -170, elevation: 80, zoom: 2 };
@@ -25,6 +31,11 @@ test("rejects malformed shots, stray settings and out-of-range values", () => {
 		null,
 		[],
 		{ ...a, spin: true },
+		{ ...a, label: "x".repeat(49) },
+		{ ...a, label: [] },
+		{ ...a, ms: 0 },
+		{ ...a, ms: 8001 },
+		{ ...a, ms: "1400" },
 		{ azimuth: 0, elevation: 0 },
 		{ ...a, azimuth: "170" },
 		{ ...a, azimuth: NaN },
@@ -59,6 +70,20 @@ test("samples each stop exactly and eases across the shortest arc in both direct
 	assert.equal(sampleTour([a, b, c], 0.75).azimuth, -125);
 	for (let i = 0; i <= 100; i++)
 		validateTour([sampleTour([a, b, c, a], i / 100)]);
+});
+
+test("named shots use the destination travel time for playback and scrolling", () => {
+	const shots = validateTour([
+		{ ...a, label: "Start", ms: 5500 },
+		{ ...b, ms: 1000, label: "B" },
+		{ ...c, ms: 3000 },
+	]);
+	assert.equal(tourDuration(shots), 4000);
+	assert.deepEqual(sampleTour(shots, 0.25), b);
+	assert.deepEqual(sampleTour(shots, 0.625), sampleTour([b, c], 0.5));
+	assert.equal(shotPosition(shots, 0.625), 1.5);
+	assert.equal(shotPosition(shots, 1), 2);
+	assert.deepEqual(sampleTour(shots, 1), c);
 });
 
 function clock(t) {

@@ -1,14 +1,36 @@
 export const MAX_HOTSPOTS = 12;
 
+function validPoint(value) {
+	return (
+		Array.isArray(value) &&
+		value.length === 3 &&
+		[...value].every((n) => Number.isFinite(n) && Math.abs(n) <= 1000)
+	);
+}
+
+function sameLocation(a, b) {
+	const anchored = a.anchor && b.anchor;
+	if (anchored && a.anchor.id !== b.anchor.id) return false;
+	const x = anchored ? a.anchor.point : a.point;
+	const y = anchored ? b.anchor.point : b.point;
+	return x.every((n, i) => Math.abs(n - y[i]) < 1e-9);
+}
+
 export function validateHotspots(value = []) {
 	if (!Array.isArray(value) || value.length > MAX_HOTSPOTS)
 		throw new Error(`Expected a list of up to ${MAX_HOTSPOTS} hotspots.`);
 	return Array.from(value, (item, index) => {
-		const { point, title, text } = item ?? {};
+		const { point, title, text, anchor } = item ?? {};
 		if (
-			!Array.isArray(point) ||
-			point.length !== 3 ||
-			![...point].every((n) => Number.isFinite(n) && Math.abs(n) <= 1000) ||
+			!validPoint(point) ||
+			(anchor !== undefined &&
+				(!anchor ||
+					typeof anchor !== "object" ||
+					!Number.isInteger(anchor.id) ||
+					anchor.id < 0 ||
+					anchor.id >= 4096 ||
+					!validPoint(anchor.point) ||
+					Object.keys(anchor).length !== 2)) ||
 			typeof title !== "string" ||
 			title.length > 80 ||
 			!title.trim() ||
@@ -18,15 +40,11 @@ export function validateHotspots(value = []) {
 			throw new Error(
 				`Invalid hotspot ${index + 1}. Check its position, title and description.`,
 			);
-		if (
-			value
-				.slice(0, index)
-				.some((other) =>
-					point.every((n, axis) => Math.abs(n - other.point[axis]) < 1e-9),
-				)
-		)
+		if (value.slice(0, index).some((other) => sameLocation(item, other)))
 			throw new Error("A hotspot is already here. Choose another point.");
-		return { point: [...point], title, text };
+		const pin = { point: [...point], title, text };
+		if (anchor) pin.anchor = { id: anchor.id, point: [...anchor.point] };
+		return pin;
 	});
 }
 
@@ -104,7 +122,7 @@ export function createHotspots(canvas, { onOpen } = {}) {
 		if (!project || !pins.length) return;
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
-		for (const pin of pins) pin.position = project(pin.point);
+		for (const pin of pins) pin.position = project(pin.point, pin.anchor);
 		layer.style.width = `${width}px`;
 		layer.style.height = `${height}px`;
 		for (const pin of pins) {
@@ -122,7 +140,7 @@ export function createHotspots(canvas, { onOpen } = {}) {
 		}
 	}
 
-	function makePin({ point }, index) {
+	function makePin({ point, anchor }, index) {
 		const button = document.createElement("button");
 		button.className = "hotspot";
 		button.type = "button";
@@ -132,7 +150,7 @@ export function createHotspots(canvas, { onOpen } = {}) {
 		button.setAttribute("aria-controls", card.id);
 		button.onclick = () => (active?.button === button ? close() : open(index));
 		layer.append(button);
-		return { point, button };
+		return { point, anchor, button };
 	}
 
 	function set(value) {
@@ -140,8 +158,10 @@ export function createHotspots(canvas, { onOpen } = {}) {
 		// Caption edits preserve focus and skip projection and occlusion queries.
 		const moved =
 			items.length !== pins.length ||
-			items.some(({ point }, i) =>
-				point.some((n, j) => n !== pins[i].point[j]),
+			items.some(
+				(item, i) =>
+					Boolean(item.anchor) !== Boolean(pins[i].anchor) ||
+					!sameLocation(item, pins[i]),
 			);
 		if (moved) {
 			close();

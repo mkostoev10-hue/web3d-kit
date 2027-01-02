@@ -105,6 +105,7 @@ export async function downloadSite(
 	title,
 	hotspots = [],
 	edits = {},
+	poster,
 ) {
 	const { animations } = validateGLB(buffer, { playableOnly: true });
 	validateLighting(settings);
@@ -148,12 +149,31 @@ export async function downloadSite(
 		"settings.json": strToU8(json),
 	};
 	if (descriptors.length) files["maps.bin"] = packMaps(edits.maps);
+	if (poster) {
+		if (
+			poster.type !== "image/jpeg" ||
+			!poster.size ||
+			poster.size > 8 * 1024 * 1024
+		)
+			throw new Error("Invalid preview image.");
+		files["poster.jpg"] = [
+			new Uint8Array(await poster.arrayBuffer()),
+			{ level: 0 },
+		];
+	}
 	await Promise.all(
 		Object.entries(PLAYER_FILES).map(async ([key, path]) => {
 			const text = await readFile(path);
 			files[key] = strToU8(
 				key === "index.html"
-					? text.replaceAll("Web3D model", () => escapeTitle(title))
+					? text
+							.replace(
+								"<!-- poster -->",
+								poster
+									? '<img id="poster" src="./poster.jpg" alt="Still preview of the 3D scene">'
+									: "",
+							)
+							.replaceAll("Web3D model", () => escapeTitle(title))
 					: text,
 			);
 		}),

@@ -8,6 +8,7 @@ import {
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { templates } from "../studio/catalog.mjs";
+import { examples } from "../studio/examples.mjs";
 
 import { pageHTML, pagePaths, siteRoot } from "./pages.mjs";
 
@@ -37,6 +38,7 @@ for (const file of [
 	"example/viewer.css",
 	"example/viewer.js",
 	"studio/catalog.mjs",
+	"studio/examples.mjs",
 	"studio/validate.mjs",
 	"studio/engine.mjs",
 	"studio/lighting.mjs",
@@ -78,6 +80,7 @@ for (const file of [
 copy("node_modules/gsap/dist/gsap.min.js", "vendor/gsap.min.js");
 copy("studio/player/index.html", "studio/player/template.txt");
 
+for (const { id } of examples) copy(`studio/previews/${id}.jpg`);
 for (const { id } of templates) {
 	copy(`models/templates/${id}.glb`);
 	copy(`models/templates/${id}.webp`);

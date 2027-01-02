@@ -53,15 +53,22 @@ function unavailable() {
 }
 
 async function start() {
-	const [{ createViewer }, { createHotspots }, { playTour }, settings, buffer] =
-		await Promise.all([
-			import("./engine.mjs"),
-			import("./hotspots.mjs"),
-			import("./tour.mjs"),
-			local("./settings.json").then((response) => response.json()),
-			local("./model.glb").then((response) => response.arrayBuffer()),
-		]);
+	document.querySelector("#status").textContent = "Loading model…";
+	const [
+		{ createViewer },
+		{ createHotspots },
+		{ playTour, shotPosition },
+		settings,
+		buffer,
+	] = await Promise.all([
+		import("./engine.mjs"),
+		import("./hotspots.mjs"),
+		import("./tour.mjs"),
+		local("./settings.json").then((response) => response.json()),
+		local("./model.glb").then((response) => response.arrayBuffer()),
+	]);
 	const shots = settings.tour === undefined ? [] : settings.tour;
+	theme(settings.background);
 	let viewer, cancel;
 	function stopTour() {
 		cancel?.();
@@ -90,7 +97,10 @@ async function start() {
 		onChange: manual,
 		onError: unavailable,
 		onRender: pins.update,
-		onCamera: syncAngle,
+		onCamera(current, progress) {
+			syncAngle(current);
+			shot.value = String(Math.round(shotPosition(shots, progress)));
+		},
 	});
 	function syncAngle({ azimuth }) {
 		angle.value = String(Math.round(azimuth));
@@ -146,8 +156,10 @@ async function start() {
 	await viewer.load(buffer, settings);
 	tour.hidden = !shots.length;
 	shot.add(new Option("Free view", ""));
-	for (const [index] of shots.entries())
-		shot.add(new Option(`Shot ${index + 1}`, String(index)));
+	for (const [index, item] of shots.entries())
+		shot.add(
+			new Option(item.label?.trim() || `Shot ${index + 1}`, String(index)),
+		);
 	shot.onchange = () => {
 		stopTour();
 		if (!shot.value) return;
@@ -163,7 +175,8 @@ async function start() {
 		preview.textContent = "Stop tour";
 		preview.setAttribute("aria-pressed", "true");
 		cancel = playTour(shots, {
-			onFrame(view) {
+			onFrame(view, progress) {
+				shot.value = String(Math.floor(shotPosition(shots, progress)));
 				viewer.set({ ...view, spin: false, scroll: false });
 				sync();
 			},
@@ -186,7 +199,6 @@ async function start() {
 	}
 	restore();
 	const saved = viewer.get();
-	theme(saved.background);
 	if (clips.length && !speed.value)
 		speed.add(new Option(`${saved.speed}×`, String(saved.speed), true, true));
 	clip.onchange = () => change({ clip: Number(clip.value) });

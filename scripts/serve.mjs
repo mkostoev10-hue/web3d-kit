@@ -15,6 +15,7 @@ const types = {
 	".glb": "model/gltf-binary",
 	".svg": "image/svg+xml",
 	".webp": "image/webp",
+	".jpg": "image/jpeg",
 	".md": "text/plain; charset=utf-8",
 	".txt": "text/plain; charset=utf-8",
 };

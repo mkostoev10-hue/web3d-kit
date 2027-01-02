@@ -1,4 +1,5 @@
 import { mountDraft } from "./draft.mjs";
+import { examples } from "./examples.mjs";
 import { createHotspots, MAX_HOTSPOTS, validateHotspots } from "./hotspots.mjs";
 import { LIGHT_DEFAULTS, LIGHT_LIMITS } from "./lighting.mjs";
 import { mapBytes } from "./maps.mjs";
@@ -113,6 +114,7 @@ function bindPreset(button, patch) {
 bindPreset(byId("default-light"), { lightPreset: 0 });
 bindPreset(byId("soft-fill"), { lightPreset: 1 });
 bindPreset(byId("rim"), { lightPreset: 2 });
+byId("rim-reset").onclick = () => apply({ rimColor: null });
 const uncoated = { tint: true, clearcoat: 0, clearcoatRoughness: 0.15 };
 const matte = { ...uncoated, metalness: 0, roughness: 0.98 };
 bindPreset(byId("matte"), matte);
@@ -173,6 +175,9 @@ function sync(values) {
 		panel.style.setProperty("--ink", luminance > 0.179 ? "#000" : "#fff");
 	}
 	if ("tint" in values || "lightPreset" in values) {
+		byId("rim-controls").hidden = !viewer?.rim();
+		byId("rim-reset").disabled = !values.rimColor;
+		byId("rimColor").value = values.rimColor ?? viewer?.rim() ?? "#999999";
 		for (const [button, patch] of presets) {
 			const active = Object.entries(patch).every(
 				([key, value]) => values[key] === value,
@@ -578,8 +583,8 @@ function setPlacement(active) {
 }
 
 function placePin(x, y) {
-	const point = viewer.pick(x, y);
-	if (!point) {
+	const surface = viewer.pickHotspot(x, y);
+	if (!surface) {
 		notify("No surface here. Choose a point on the model.");
 		return;
 	}
@@ -587,7 +592,7 @@ function placePin(x, y) {
 	try {
 		hotspots = validateHotspots([
 			...hotspots,
-			{ point, title: `Hotspot ${index + 1}`, text: "" },
+			{ ...surface, title: `Hotspot ${index + 1}`, text: "" },
 		]);
 	} catch (error) {
 		notify(error.message);
@@ -746,15 +751,7 @@ async function loadModel(file, template, mode) {
 			if (file.size > fileLimit)
 				throw new Error("The GLB exceeds 32 MiB. Choose a smaller file.");
 		}
-		const path =
-			template?.path ??
-			(template
-				? `../models/templates/${template.id}.glb`
-				: "../models/kino.glb");
-		const model = file ?? (await fetch(path));
-		if (!file && !model.ok)
-			throw new Error("Sample unavailable. Import your own GLB.");
-		const bytes = await model.arrayBuffer();
+		const bytes = file ? await file.arrayBuffer() : await loadSample(template);
 		if (adding) {
 			const { mergeModels } = await import("./merge.mjs");
 			const position = await viewer.placement(bytes);
@@ -777,7 +774,8 @@ async function loadModel(file, template, mode) {
 		const project = opening ? decodeProject(bytes) : null;
 		const buffer = project?.buffer ?? bytes;
 		const nextPins = project?.hotspots ?? validateHotspots(template?.hotspots);
-		const stats = await viewer.load(buffer, project ?? {});
+		const settings = project ?? template ?? {};
+		const stats = await viewer.load(buffer, settings);
 		draft.pause();
 		maps = project?.maps ?? [];
 		setPlacement(false);
@@ -789,7 +787,7 @@ async function loadModel(file, template, mode) {
 			stats,
 			project ? "project" : file ? "local" : (template?.id ?? "kino"),
 		);
-		restoreEdits(project ?? {});
+		restoreEdits(settings);
 		initialEdits = edits();
 		initial = {
 			rimColor: null,
@@ -895,11 +893,28 @@ byId("export").onclick = async () => {
 			title.value.trim() || defaultTitle,
 			hotspots,
 			{ ...edits(), maps },
+			await viewer.poster(),
 		);
 		busy = false;
 		notify("ZIP ready. See the included instructions to run your site.");
 	} catch (error) {
 		notify(`Download failed. ${error.message}`, true);
+	} finally {
+		busy = false;
+		updateControls();
+	}
+};
+
+byId("save-poster").onclick = async () => {
+	if (!source || busy || lost) return;
+	tourUI.stop();
+	busy = true;
+	updateControls();
+	try {
+		const { downloadBlob } = await import("./export.mjs");
+		downloadBlob(await viewer.poster(), "Web3D-preview.jpg");
+	} catch (error) {
+		notify(error.message, true);
 	} finally {
 		busy = false;
 		updateControls();
@@ -920,13 +935,70 @@ canvas.addEventListener("webglcontextrestored", () => {
 	notify("WebGL restored.");
 });
 
+async function loadSample(template) {
+	const path = (id) => `../models/templates/${id}.glb`;
+	async function read(url) {
+		const response = await fetch(url, { redirect: "error" });
+		if (!response.ok)
+			throw new Error("Sample unavailable. Import your own GLB.");
+		return response.arrayBuffer();
+	}
+	const url =
+		template?.path ??
+		(template ? path(template.model ?? template.id) : "../models/kino.glb");
+	if (!template?.add) return read(url);
+	const [{ mergeModels }, base, ...extra] = await Promise.all([
+		import("./merge.mjs"),
+		read(url),
+		...template.add.map(({ model }) => read(path(model))),
+	]);
+	return extra.reduce(
+		(combined, bytes, i) => mergeModels(combined, bytes, template.add[i]),
+		base,
+	);
+}
+
+function sampleControls(templates) {
+	const picker = byId("sample-select");
+	byId("sample-model").hidden = !templates.length;
+	for (const item of templates) picker.add(new Option(item.title, item.id));
+	byId("sample-add").onclick = () => {
+		const model = templates.find((item) => item.id === picker.value);
+		if (model) loadModel(null, model, "append-model");
+	};
+	const dialog = byId("scene-browser");
+	byId("examples").hidden = !templates.length;
+	byId("examples").onclick = () => dialog.showModal();
+	byId("close-examples").onclick = () => dialog.close();
+	for (const item of examples) {
+		const link = document.createElement("a");
+		link.href = `?scene=${item.id}`;
+		link.target = "_blank";
+		link.rel = "noopener";
+		const image = new Image();
+		image.alt = "";
+		image.loading = "lazy";
+		image.src = `./previews/${item.id}.jpg`;
+		image.style.backgroundColor = item.view.background;
+		const title = document.createElement("strong");
+		title.textContent = item.title;
+		const description = document.createElement("span");
+		description.append(title, item.description);
+		link.append(image, description);
+		byId("example-list").append(link);
+	}
+}
+
 async function start() {
 	const [{ createViewer, DEFAULTS }, { templates }] = await Promise.all([
 		import("./engine.mjs"),
 		import("./catalog.mjs"),
 	]);
 	byId("gallery").hidden = !templates.length;
-	const model = new URLSearchParams(location.search).get("model");
+	sampleControls(templates);
+	const params = new URLSearchParams(location.search);
+	const model = params.get("model");
+	const example = examples.find((item) => item.id === params.get("scene"));
 	const template =
 		model === "rotor"
 			? { id: "rotor", title: "Rotor", path: "../fixtures/rotor.glb" }
@@ -936,7 +1008,10 @@ async function start() {
 	viewer = createViewer(canvas, {
 		homeView: () => initial,
 		onRender: pins.update,
-		onCamera: sync,
+		onCamera(current, progress) {
+			sync(current);
+			tourUI.follow(progress);
+		},
 		onChange(values) {
 			tourUI.stop();
 			sync(values);
@@ -952,7 +1027,9 @@ async function start() {
 		delete metrics.dataset.fps;
 		sync(viewer.get());
 	});
-	await loadModel(null, template);
+	if (await loadModel(null, example ?? template)) {
+		if (example) byId("tour-panel").open = true;
+	}
 	window.addEventListener("pagehide", (event) => {
 		tourUI.stop();
 		if (!event.persisted) {

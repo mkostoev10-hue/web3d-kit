@@ -9,7 +9,7 @@ async function download(page, button) {
 }
 
 // Serve only the ZIP bytes, including dependencies, at an unrelated nested URL.
-async function openSite(page) {
+async function openSite(page, { fallback = false } = {}) {
 	const { unzipSync } = await import("three/addons/libs/fflate.module.js");
 	const files = unzipSync(await download(page, "#export"));
 	const root = "https://test.invalid/product/";
@@ -21,6 +21,7 @@ async function openSite(page) {
 		".json": "application/json",
 		".glb": "model/gltf-binary",
 		".bin": "application/octet-stream",
+		".jpg": "image/jpeg",
 	};
 	await page.route("**/*", (route) => {
 		const url = route.request().url();
@@ -33,7 +34,9 @@ async function openSite(page) {
 		});
 	});
 	await page.goto(root);
-	await expect(page.locator("body[data-ready]")).toBeVisible({
+	await expect(
+		page.locator(fallback ? "#retry" : "body[data-ready]"),
+	).toBeVisible({
 		timeout: 15000,
 	});
 	return JSON.parse(Buffer.from(files["settings.json"]).toString());
@@ -83,6 +86,131 @@ async function loadCube(page) {
 	await expect(ready).toHaveAttribute("data-source", "local");
 	return cube;
 }
+
+test("a portable JPEG is available on its own and in an export without WebGL", async ({
+	page,
+}) => {
+	await loadCube(page);
+	await page.locator("#color").fill("#e84d13");
+	const poster = await download(page, "#save-poster");
+	expect([...poster.subarray(0, 3)]).toEqual([255, 216, 255]);
+	await page.addInitScript(() => {
+		const get = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+			return type === "webgl2" ? null : get.call(this, type, ...args);
+		};
+	});
+	await openSite(page, { fallback: true });
+	await expect(page.locator("canvas")).toBeHidden();
+	await expect(page.locator("#poster")).toBeVisible();
+	await expect(page.locator("#status")).toContainText("WebGL 2");
+	const colors = await page.locator("#poster").evaluate(async (image) => {
+		await image.decode();
+		const data = document.createElement("canvas");
+		data.width = data.height = 64;
+		const ctx = data.getContext("2d");
+		ctx.drawImage(image, 0, 0, 64, 64);
+		const pixel = (n) => ctx.getImageData(n, n, 1, 1).data;
+		return Math.abs(pixel(0)[2] - pixel(32)[2]);
+	});
+	expect(colors).toBeGreaterThan(30);
+});
+
+test("bundled scenes open from the keyboard and allow adding samples without replacing the project", async ({
+	page,
+}) => {
+	test.setTimeout(75000);
+	const errors = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	page.on("console", (m) => {
+		if (m.type() === "error") errors.push(m.text());
+	});
+	await page.goto("studio/?scene=forma");
+	const ready = page.locator("body[data-ready]");
+	await expect(ready).toHaveAttribute("data-source", "forma", {
+		timeout: 15000,
+	});
+	await expect(page.locator("#title")).toHaveValue("Forma Collection");
+	await expect(page.locator("#tour-label")).toHaveValue("Front view");
+	await expect(page.locator("#tour-shots button")).toHaveCount(5);
+	await page.locator("#examples").press("Enter");
+	const choices = page.locator("#example-list a");
+	await expect(choices).toHaveCount(3);
+	await expect
+		.poll(() =>
+			choices.evaluateAll((list) =>
+				list.every(
+					(a) =>
+						a.target === "_blank" &&
+						a.rel === "noopener" &&
+						a.querySelector("img").naturalWidth > 0,
+				),
+			),
+		)
+		.toBe(true);
+	await expect(page.locator("#close-examples")).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(page.locator("#examples")).toBeFocused();
+	await page.locator("#parts-panel summary").click();
+	await page.locator("#sample-select").selectOption("speaker");
+	await page.locator("#sample-add").click();
+	await expect(page.locator("#model-select option")).toHaveCount(3, {
+		timeout: 15000,
+	});
+	await expect(page.locator("#title")).toHaveValue("Forma Collection");
+	await expect(page.locator("#tour-shots button")).toHaveCount(5);
+	await page.locator("#undo").click();
+	await expect(page.locator("#model-select option")).toHaveCount(2, {
+		timeout: 15000,
+	});
+	await page.goto("studio/?scene=stereo");
+	await expect(ready).toHaveAttribute("data-source", "stereo", {
+		timeout: 15000,
+	});
+	await expect(page.locator("#model-select option")).toHaveCount(3);
+	await page.goto("studio/?scene=lacquer");
+	await expect(ready).toHaveAttribute("data-source", "lacquer", {
+		timeout: 15000,
+	});
+	await expect(page.locator("#rimColor")).toHaveValue("#d5b98e");
+	await page.locator("#rim-reset").click();
+	await expect(page.locator("#rim-reset")).toBeDisabled();
+	await page.locator("#undo").click();
+	await expect(page.locator("#rimColor")).toHaveValue("#d5b98e");
+	await page.setViewportSize({ width: 320, height: 640 });
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	expect(errors).toEqual([]);
+});
+
+test("a new surface label follows a rigid part and disappears with it", async ({
+	page,
+}) => {
+	await loadCube(page);
+	await page.locator("#add-hotspot").click();
+	await page.locator("canvas").press("Enter");
+	await page.keyboard.press("Escape");
+	const pin = page.locator(".hotspot");
+	await expect(pin).toBeVisible();
+	const x = async () => (await pin.boundingBox())?.x;
+	const original = await x();
+	await page.locator("#parts-panel summary").click();
+	await page.locator("#part-x").fill("0.25");
+	await expect.poll(x).toBeGreaterThan(original + 3);
+	await page.locator("#part-visible").uncheck();
+	await expect(pin).toBeHidden();
+	await page.locator("#undo").click();
+	await expect(pin).toBeVisible();
+	await expect.poll(x).toBeGreaterThan(original + 3);
+	const settings = await openSite(page);
+	expect(settings.hotspots[0].anchor.id).toBe(0);
+	await expect(pin).toBeVisible();
+	await pin.click();
+	await expect(page.locator(".hotspot-card")).toBeVisible();
+});
 
 test("private image names stay out of projects and exports as textures and HDR lighting survive both", async ({
 	page,
@@ -386,6 +514,13 @@ test("two local models keep separate edits and camera shots through history, pro
 	await expect(shots).toHaveCount(1);
 	await activate("#redo");
 	await expect(shots).toHaveCount(2);
+	await activate('#tour-shots [data-shot="1"]');
+	const shotTitle = "Side · <b>замок</b>";
+	await page.locator("#tour-label").fill(shotTitle);
+	await page.locator("#tour-time").fill("1.6");
+	await activate("#tour-replace");
+	await expect(page.locator("#tour-label")).toHaveValue(shotTitle);
+	await expect(page.locator("#tour-time")).toHaveValue("1.6");
 	expect(
 		await page
 			.locator("aside")
@@ -433,7 +568,13 @@ test("two local models keep separate edits and camera shots through history, pro
 		{ id: 0, color: "#235ea1", roughness: 1 },
 		{ id: 1, color: "#d48b21", y: 0.25, scale: 0.5 },
 	]);
-	expect(settings.tour).toMatchObject([{ azimuth: 25 }, { azimuth: 120 }]);
+	expect(settings.tour).toMatchObject([
+		{ azimuth: 25 },
+		{ azimuth: 120, label: shotTitle, ms: 1600 },
+	]);
+	await expect(page.locator('#tour-step option[value="1"]')).toHaveText(
+		shotTitle,
+	);
 	expect(await cubes(page)).toEqual(edited);
 	await expect(page.locator("#play-tour")).toBeHidden();
 	await page.locator("#tour-step").selectOption("1");

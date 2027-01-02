@@ -219,6 +219,12 @@ function textureFrom({ width, height, slot, format, pixels }) {
 	return texture;
 }
 
+function isVisible(object) {
+	for (let node = object; node; node = node.parent)
+		if (!node.visible) return false;
+	return true;
+}
+
 function prepare({ scene, scenes, parser, animations }, maps) {
 	const models = modelGroups(scene);
 	const box = modelBounds(scene);
@@ -297,6 +303,11 @@ function prepare({ scene, scenes, parser, animations }, maps) {
 	pivot.add(scene);
 	const half = new T.Vector3();
 	const layout = createParts(models, { groups: true });
+	// Share one soft-shadow texture. Keep draw calls bounded on dense imports.
+	const contacts =
+		models.length <= 12
+			? models.map((model) => ({ model, box: new T.Box3() }))
+			: [];
 	let offsets = [];
 	let spread;
 	function arrange(amount, changes = offsets) {
@@ -320,6 +331,10 @@ function prepare({ scene, scenes, parser, animations }, maps) {
 		pivot.scale.setScalar(scale);
 		box.getCenter(pivot.position).multiplyScalar(-scale);
 		half.multiplyScalar(scale);
+		if (contacts.length) {
+			pivot.updateMatrixWorld(true);
+			for (const item of contacts) item.box.setFromObject(item.model);
+		}
 		if (action) {
 			action.time = time;
 			action.play();
@@ -422,7 +437,11 @@ function prepare({ scene, scenes, parser, animations }, maps) {
 		pivot,
 		half,
 		bounds,
+		contacts,
 		objects,
+		originalRim: rims.size
+			? `#${rims.keys().next().value.color.getHexString()}`
+			: null,
 		environment: textures.get("environment"),
 		layout,
 		meshes,
@@ -442,6 +461,7 @@ function prepare({ scene, scenes, parser, animations }, maps) {
 			arrange(settings.explode, positions);
 			this.finish(settings);
 			objects.apply(edits);
+			this.hasSurface = meshes.some(isVisible);
 		},
 		finish(settings) {
 			for (const { target, key, isRim, material, copy } of slots) {
@@ -513,6 +533,7 @@ export function createViewer(
 	const rim = new T.DirectionalLight(0xe1eaff);
 	const up = new T.Vector3(0, 1, 0);
 	const shadow = floorShadow();
+	const shadows = [shadow];
 	scene.add(key, rim, shadow);
 	scene.background = new T.Color();
 	let studio = environment(renderer);
@@ -559,11 +580,7 @@ export function createViewer(
 		raycaster.far = Math.min(camera.far / cosine, maxDistance);
 		return raycaster
 			.intersectObjects(active.meshes, false)
-			.find(({ object }) => {
-				for (let node = object; node; node = node.parent)
-					if (!node.visible) return false;
-				return true;
-			});
+			.find(({ object }) => isVisible(object));
 	}
 
 	function hitAt(clientX, clientY) {
@@ -583,7 +600,7 @@ export function createViewer(
 		return surface();
 	}
 
-	function project(point) {
+	function project(point, anchor) {
 		if (
 			!active ||
 			lost ||
@@ -592,7 +609,9 @@ export function createViewer(
 			!point.every(Number.isFinite)
 		)
 			return null;
-		world.fromArray(point).applyMatrix4(active.pivot.matrixWorld);
+		const reference = anchor ? active.meshes[anchor.id] : active.pivot;
+		if (!reference || !isVisible(reference)) return null;
+		world.fromArray(anchor?.point ?? point).applyMatrix4(reference.matrixWorld);
 		ndc.copy(world).project(camera);
 		const { x, y, z } = ndc;
 		if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) <= 1)) return null;
@@ -646,8 +665,35 @@ export function createViewer(
 		rim.intensity = settings.light * preset.rim;
 
 		const { x, y, z } = active.half;
-		shadow.position.y = -y - 0.004;
-		shadow.scale.set(Math.max(x * 3.3, 0.4), Math.max(z * 3.3, 0.4), 1);
+		while (shadows.length < active.contacts.length) {
+			const copy = shadow.clone();
+			scene.add(copy);
+			shadows.push(copy);
+		}
+		for (const [i, plane] of shadows.entries()) {
+			const item = active.contacts[i];
+			plane.visible =
+				settings.shadow > 0 &&
+				active.hasSurface &&
+				(item ? item.model.visible : !i);
+			if (!plane.visible) continue;
+			if (item) {
+				const { min, max } = item.box;
+				plane.position.set(
+					(min.x + max.x) / 2,
+					min.y - 0.004,
+					(min.z + max.z) / 2,
+				);
+				plane.scale.set(
+					Math.max((max.x - min.x) * 1.65, 0.25),
+					Math.max((max.z - min.z) * 1.65, 0.25),
+					1,
+				);
+			} else {
+				plane.position.set(0, -y - 0.004, 0);
+				plane.scale.set(Math.max(x * 3.3, 0.4), Math.max(z * 3.3, 0.4), 1);
+			}
+		}
 		const current = view();
 		const pitch = degToRad(current.elevation);
 		const yaw = degToRad(current.azimuth);
@@ -670,7 +716,7 @@ export function createViewer(
 		renderer.render(scene, camera);
 		boundsDirty = true;
 		onRender?.(project);
-		if (followsTour()) onCamera?.(current);
+		if (followsTour()) onCamera?.(current, scroll / 180);
 	}
 
 	function schedule() {
@@ -939,15 +985,49 @@ export function createViewer(
 	return {
 		set,
 		view,
+		async poster() {
+			if (
+				!active ||
+				lost ||
+				gl.isContextLost() ||
+				!canvas.clientWidth ||
+				!canvas.clientHeight
+			)
+				throw new Error("Wait for a visible 3D preview.");
+			// The drawing buffer is transient. Snapshot it in the render task,
+			// without forcing expensive preserveDrawingBuffer on every frame.
+			draw(false);
+			const blob = await new Promise((resolve) =>
+				canvas.toBlob(resolve, "image/jpeg", 0.92),
+			);
+			if (!blob?.size || blob.type !== "image/jpeg")
+				throw new Error("The browser could not capture the 3D preview.");
+			return blob;
+		},
 		pick(clientX, clientY) {
 			const hit = hitAt(clientX, clientY);
 			return hit ? active.pivot.worldToLocal(hit.point).toArray() : null;
+		},
+		pickHotspot(clientX, clientY) {
+			const hit = hitAt(clientX, clientY);
+			if (!hit) return null;
+			const { object, point } = hit;
+			const pin = { point: active.pivot.worldToLocal(point.clone()).toArray() };
+			// Rigid nodes keep a stable local position across model and part edits.
+			// Deforming geometry needs a barycentric anchor, so keep its scene point.
+			if (!object.isSkinnedMesh && !object.morphTargetInfluences?.length) {
+				const local = object.worldToLocal(point).toArray();
+				if (local.every((n) => Math.abs(n) <= 1000))
+					pin.anchor = { id: active.meshes.indexOf(object), point: local };
+			}
+			return pin;
 		},
 		pickPart(clientX, clientY) {
 			const hit = hitAt(clientX, clientY);
 			return hit ? active.meshes.indexOf(hit.object) : -1;
 		},
 		parts: () => active?.objects.list ?? [],
+		rim: () => active?.originalRim,
 		models: () => active?.layout.list ?? [],
 		setLayout(layout) {
 			active?.style(settings, undefined, layout);
@@ -972,7 +1052,13 @@ export function createViewer(
 		},
 		async load(
 			buffer,
-			{ parts = [], layout = [], tour: shots = [], maps = [] } = {},
+			{
+				parts = [],
+				layout = [],
+				tour: shots = [],
+				maps = [],
+				hotspots = [],
+			} = {},
 		) {
 			if (signal.aborted) throw new Error("Viewer has been disposed.");
 			const nextTour = validateTour(shots);
@@ -986,6 +1072,8 @@ export function createViewer(
 				if (signal.aborted || version !== generation)
 					throw new DOMException("Model load superseded.", "AbortError");
 				active = prepare(gltf, maps);
+				if (hotspots.some((pin) => pin.anchor && !active.meshes[pin.anchor.id]))
+					throw new Error("A hotspot refers to a missing object.");
 				scene.environment = active.environment ?? studio.texture;
 				active.style(settings, parts, layout);
 				tour = nextTour;

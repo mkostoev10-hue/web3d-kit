@@ -1,4 +1,11 @@
-import { MAX_SHOTS, playTour, SHOT_MS, validateTour } from "./tour.mjs";
+import {
+	MAX_SHOTS,
+	playTour,
+	SHOT_MS,
+	shotPosition,
+	tourDuration,
+	validateTour,
+} from "./tour.mjs";
 
 export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 	container.innerHTML = `
@@ -27,6 +34,11 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
 			</button>
 		</fieldset>
+		<fieldset id="tour-info" aria-label="Shot details">
+			<label for="tour-label">Shot name</label>
+			<input id="tour-label" type="text" dir="auto" maxlength="48" autocomplete="off">
+			<label class="line" for="tour-time">Travel time<input id="tour-time" type="range" min="0.4" max="8" step="0.1"><span class="value" aria-hidden="true"></span></label>
+		</fieldset>
 		<p class="reduced">Reduced motion is on. Select a shot to preview it.</p>`;
 
 	const byId = (key) => container.querySelector(`#tour-${key}`);
@@ -38,6 +50,9 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 	const earlier = byId("earlier");
 	const later = byId("later");
 	const guide = byId("guide");
+	const details = byId("info");
+	const label = byId("label");
+	const time = byId("time");
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	let shots = [],
 		selected = 0,
@@ -53,6 +68,18 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 		earlier.disabled = selected === 0;
 		later.disabled = selected === shots.length - 1;
 		const shot = shots[selected];
+		if (shot) {
+			label.placeholder = `Shot ${selected + 1}`;
+			if (label.value !== (shot.label ?? "")) label.value = shot.label ?? "";
+			time.closest("label").hidden = selected === 0;
+			time.value = (shot.ms ?? SHOT_MS) / 1000;
+			time.style.setProperty(
+				"--percent",
+				`${((time.valueAsNumber - 0.4) / 7.6) * 100}%`,
+			);
+			time.nextElementSibling.textContent = `${time.valueAsNumber.toFixed(1)} s`;
+			time.setAttribute("aria-valuetext", time.nextElementSibling.textContent);
+		}
 		if (!shot) guide.textContent = "Capture two views to create a camera tour.";
 		else if (shots.length === 1)
 			guide.textContent = "Move the camera and capture a second shot.";
@@ -63,7 +90,7 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 
 	function syncPlayback() {
 		capture.disabled = Boolean(cancel) || shots.length >= MAX_SHOTS;
-		edit.disabled = !shots.length || Boolean(cancel);
+		details.disabled = edit.disabled = !shots.length || Boolean(cancel);
 		const disablePlay = reduced.matches || shots.length < 2;
 		if (disablePlay && document.activeElement === play) focusShot();
 		play.disabled = disablePlay;
@@ -74,7 +101,7 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 		play.title =
 			play.disabled || cancel
 				? ""
-				: `Play tour · ${(((shots.length - 1) * SHOT_MS) / 1000).toFixed(1)} s`;
+				: `Play tour · ${(tourDuration(shots) / 1000).toFixed(1)} s`;
 	}
 
 	function stop() {
@@ -89,18 +116,18 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 		const restoreFocus = timeline.contains(document.activeElement);
 		stop();
 		shots = validateTour(value);
-		timeline.hidden = edit.hidden = !shots.length;
+		details.hidden = timeline.hidden = edit.hidden = !shots.length;
 		byId("count").textContent = `${shots.length}/${MAX_SHOTS}`;
 		timeline.style.setProperty("--shots", String(shots.length));
 		for (const button of timeline.querySelectorAll("button")) button.remove();
-		shots.forEach(({ azimuth, elevation, zoom }, index) => {
+		shots.forEach(({ azimuth, elevation, zoom, label }, index) => {
 			const button = document.createElement("button");
 			button.type = "button";
 			button.dataset.shot = index;
 			const number = document.createElement("span");
 			number.textContent = index + 1;
 			button.append(number);
-			button.title = `Shot ${index + 1}, azimuth ${Math.round(azimuth)}°, elevation ${Math.round(elevation)}°, zoom ${zoom.toFixed(2)}×`;
+			button.title = `Shot ${index + 1}${label ? ` · ${label}` : ""}, azimuth ${Math.round(azimuth)}°, elevation ${Math.round(elevation)}°, zoom ${zoom.toFixed(2)}×`;
 			button.setAttribute("aria-label", button.title);
 			button.onclick = () => {
 				stop();
@@ -128,7 +155,21 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 		onChange([...shots, view()], "");
 		if (capture.disabled) focusShot();
 	};
-	byId("replace").onclick = () => onChange(shots.with(selected, view()), "");
+	byId("replace").onclick = () =>
+		onChange(shots.with(selected, { ...shots[selected], ...view() }), "");
+	label.oninput = () =>
+		onChange(
+			shots.with(selected, { ...shots[selected], label: label.value }),
+			label,
+		);
+	time.oninput = () =>
+		onChange(
+			shots.with(selected, {
+				...shots[selected],
+				ms: Math.round(time.valueAsNumber * 1000),
+			}),
+			time,
+		);
 	byId("delete").onclick = () => {
 		onChange(
 			shots.filter((_, index) => index !== selected),
@@ -147,15 +188,21 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 	earlier.onclick = () => move(-1);
 	later.onclick = () => move(1);
 
+	function follow(fraction) {
+		const position = shotPosition(shots, fraction);
+		const index = Math.floor(position);
+		if (selected !== index && !details.contains(document.activeElement))
+			showSelection(index);
+		progress.style.transform = `scaleX(${position / Math.max(1, shots.length - 1)})`;
+	}
+
 	play.onclick = () => {
 		if (cancel) return stop();
 		if (reduced.matches) return;
 		onPlaying(true);
 		cancel = playTour(shots, {
 			onFrame(view, fraction) {
-				const index = Math.floor(fraction * (shots.length - 1));
-				if (selected !== index) showSelection(index);
-				progress.style.transform = `scaleX(${fraction})`;
+				follow(fraction);
 				onView(view);
 			},
 			onEnd: stop,
@@ -190,5 +237,5 @@ export function mountTour(container, { onChange, getView, onView, onPlaying }) {
 		syncPlayback();
 	});
 	update([]);
-	return { update, stop };
+	return { update, stop, follow };
 }

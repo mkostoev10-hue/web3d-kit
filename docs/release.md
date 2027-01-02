@@ -22,7 +22,7 @@ Use `npm run preview` and open `http://127.0.0.1:4173/web3d-starter/`. Check the
 The [checks workflow](../.github/workflows/checks.yml) has read-only repository access. The separate [Publish demo workflow](../.github/workflows/pages.yml) runs on demand from `main`. Pull requests do not deploy.
 
 1. In **Settings → Pages**, choose **GitHub Actions** as the source. Restrict deployments of the `github-pages` environment to `main`.
-2. Check that both CI jobs passed on the reviewed commit. In **Actions → Publish demo → Run workflow**, select `main`.
+2. Check that all eight CI jobs passed on the reviewed commit. Chromium, Mobile, Firefox and WebKit each run on Ubuntu and Windows. In **Actions → Publish demo → Run workflow**, select `main`.
 3. The build uses the Pages base URL for `SITE_URL` and uploads only `dist/`. The deployment job can publish the Pages artifact.
 4. Open the URL in the deployment summary. Verify all seven canonical links, gallery models, Studio export and the link back from the viewer. See [GitHub's workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) for configuration details.
 

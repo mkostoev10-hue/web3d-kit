@@ -4,15 +4,17 @@
 
 **[Live demo](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Open Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Guides](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Use this template](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [По-русски](README.ru.md)
 
-[![A turntable and two speakers in Studio with four saved camera shots](docs/media/studio-2-preview.jpg)](docs/studio.md#build-a-scene)
+[![A turntable and two speakers in Studio with four saved camera shots](docs/media/studio-2-preview.jpg)](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo)
 
-[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.7](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0)
+[Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 2.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v2.0.0)
 
-**Studio 2.0 preview · local build.** The links above open the published 1.7 release. In a checkout of this preview, run `npm ci` and `npm run dev` with Node.js 22 or newer. Open the [listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo), select **Objects → Whole model** and rotate one speaker. Choose **Camera tour → Play tour** to see the result from four angles.
+**Try Studio 2.0.** Open the [listening room](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo), choose **Objects → Whole model → Model 2** and rotate the left speaker. Select **Camera tour → Play tour** to see the scene from four angles.
 
-**Show a client the result.** Choose **Offline preview → Save HTML** and open the downloaded file directly in a current WebGL 2 browser. Try the finish swatches on **Flux Coupé** with the network off. For hosting or embedding, choose **Download site**. For future edits, use **Save project**.
+**Show a client the result.** Choose **Offline preview → Save HTML** and open the downloaded file directly in a current WebGL 2 browser. Try the finish swatches on [Flux Coupé](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=lacquer) with the network off. For hosting or embedding, choose **Download site**. For future edits, use **Save project**.
 
-**More examples.** In **Scenes**, open **Forma Collection** to position a watch beside a phone or **Flux Coupé** to change paint and wheel finishes. [Learn to build a scene](docs/studio.md#build-a-scene), [save a draft](docs/studio.md#save-and-reopen-a-project) and export the result.
+**More examples.** In **Scenes**, open [Forma Collection](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=forma) to position a watch beside a phone or [Flux Coupé](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=lacquer) to change paint and wheel finishes. [Learn to build a scene](docs/studio.md#build-a-scene), [save a draft](docs/studio.md#save-and-reopen-a-project) and export the result.
+
+**Upgrading from 1.7.** Keep a copy of your original project. Studio reads 1.7 files. Projects with multiple models or new settings require Studio 2.0.
 
 **Hotspots.** Select **Woofer** on the [Cove speaker](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and edit its description.
 

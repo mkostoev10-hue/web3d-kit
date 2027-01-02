@@ -2,11 +2,11 @@
 
 These are proposed improvements. There are no promised dates.
 
-## Testing the Studio 2.0 preview
+## Studio 2.0 follow-up
 
-Try [the local scene guide](docs/studio.md#build-a-scene). The preview includes multiple objects, per-part finishes, camera tours, local draft recovery and exports with an optional poster. Keep a 1.7 project as a backup when testing format 2.
+[Studio 2.0](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo) now supports multiple models, per-part materials, camera tours and offline HTML export. We welcome [feedback on these workflows](https://github.com/mkostoev10-hue/web3d-kit/discussions).
 
-- Compare the same exported scene in Chromium, Firefox and WebKit, on Windows and on Linux.
+- Measure how complex scenes affect load time and memory on low-end hardware.
 - Test orbit, draft recovery and exported sites on identified Android and iOS devices. Document startup, peak memory and frame times separately from emulation.
 - Check a contributor-supplied model and record which glTF extensions can be safely merged. Share only assets you have permission to redistribute.
 

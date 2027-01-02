@@ -218,7 +218,15 @@ async function start() {
 			let start = matchingFinish(choices, saved);
 			if (start === -1) {
 				start = 0;
-				choices.unshift(captureFinish(saved, "As exported"));
+				let label = "As exported";
+				let suffix = 2;
+				while (
+					choices.some(
+						(item) => item.label.toLowerCase() === label.toLowerCase(),
+					)
+				)
+					label = `As exported ${suffix++}`;
+				choices.unshift(captureFinish(saved, label));
 			}
 			resetFinish = finishPicker(choices, start, (patch) => viewer.set(patch));
 			resetFinish();

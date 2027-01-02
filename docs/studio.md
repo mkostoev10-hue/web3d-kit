@@ -2,7 +2,7 @@
 
 [Русский](studio.ru.md) · [Project setup](../README.md) · [Blender export](guide.md#1-export-a-model)
 
-Studio turns GLB models into an interactive static page. Start with the included camera or [Blender cube](../fixtures/cube.glb). The published demo covers the 1.7 workflow. For the 2.0 preview, run `npm ci` and `npm run dev` in this checkout and open [local Studio](http://127.0.0.1:4173/web3d-starter/studio/).
+Open [Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/) to turn GLB models into an interactive page. Start with the included camera or import the [Blender cube](../fixtures/cube.glb).
 
 ## First export
 
@@ -14,11 +14,11 @@ Studio turns GLB models into an interactive static page. Start with the included
 
 ## Build a scene
 
-Open **Scenes** in the local preview. Examples open in separate tabs. The menus also work with the keyboard.
+Open **Scenes** in Studio. Examples open in separate tabs. The menus also work with the keyboard.
 
-1. Choose [Listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo). In **Objects → Whole model**, select **Left speaker** and change its Y rotation. Only that speaker should turn. Select **Individual part** to adjust a single mesh. Click the mesh in the preview or use the list to pick a small part.
+1. Choose [Listening room](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo). In **Objects → Whole model**, select **Model 2** (the left speaker) and change its Y rotation. Only that speaker should turn. Select **Individual part** to adjust a single mesh. Click the mesh in the preview or use the list to pick a small part.
 2. To use your own files, **Import GLB** replaces the scene and **Objects → Add GLB** adds to it. You can also choose a built-in model and press **Add sample**. Studio packs the models into one GLB. Unsupported extensions such as embedded lights and material variants can prevent merging. Use **Undo** to remove the last addition.
-3. Try [Flux Coupé](http://127.0.0.1:4173/web3d-starter/studio/?scene=lacquer). Set the wheel color separately from the paint. Use **Light direction & exposure** to move the highlight across the hood. For reflections, choose a 2∶1 panorama in Radiance HDR, PNG or JPEG, between 64 × 32 and 2048 × 1024.
+3. Try [Flux Coupé](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=lacquer). Set the wheel color separately from the paint. Use **Light direction & exposure** to move the highlight across the hood. For reflections, choose a 2∶1 panorama in Radiance HDR, PNG or JPEG, between 64 × 32 and 2048 × 1024.
 4. For a mesh with UV coordinates, select **Choose image** in **Objects**. Use PNG or JPEG up to 2048 × 2048. Each imported image must fit in 12 MiB. The scene can hold up to eight custom color textures and one panorama. Allow 16 MiB in total for decoded pixels, with a combined 32 MiB limit for the GLB and those pixels.
 
 ### Let visitors choose a finish
@@ -31,11 +31,11 @@ An option captures the global material including the tint switch and wheel overr
 
 ### Make a camera tour
 
-Open [Forma Collection](http://127.0.0.1:4173/web3d-starter/studio/?scene=forma). Choose a number in **Camera tour**, change the angle or zoom and press **Replace shot**. Use **Capture shot** to add a view. Name it and use the arrows to change its place in the sequence.
+Open [Forma Collection](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=forma). Choose a number in **Camera tour**, change the angle or zoom and press **Replace shot**. Use **Capture shot** to add a view. Name it and use the arrows to change its place in the sequence.
 
 - A tour holds up to eight shots. **Travel time** sets the transition into each shot after the first, from 0.4 to 8 seconds.
 - Use **Play tour** for a timed preview. With two or more shots, **Tour on scroll** follows the same path. With reduced motion enabled, select each view manually.
-- **Save poster** captures the current view as a JPEG without the editor. **Download site** adds a poster when available. The exported page can show it when interactive rendering fails.
+- **Save poster** captures the current view as a JPEG without the editor. **Download site** and **Save HTML** include a poster when available. If the browser cannot capture a JPEG, the interactive export still works. The exported page can show it when interactive rendering fails.
 
 ## Save and reopen a project
 
@@ -45,13 +45,13 @@ Open [Forma Collection](http://127.0.0.1:4173/web3d-starter/studio/?scene=forma)
 
 Studio keeps up to 50 edits in memory. Large model or texture changes can shorten this history. Opening another model or project starts a new history. The project omits undo steps, preview size and current animation frame.
 
-**Local draft** is optional and off by default. Turn on **Autosave in browser** and wait for **Saving…** to change to **On** before refreshing or closing the tab. Reopen the same Studio address in the same browser profile and choose **Restore draft**. Opening another file pauses saving. After a conflict between tabs, save your work as a project before reloading. **Delete draft** clears the single recovery slot and keeps the scene open. Browser storage can be cleared or run out of space.
+**Local draft** is optional and off by default. Turn on **Autosave in browser** and wait for **Saving…** to change to **On** before refreshing or closing the tab. Reopen the same Studio address in the same browser profile and choose **Restore draft**. Opening another file pauses saving. If another tab changes the draft or storage is full, Studio pauses autosave. Save your current scene as a project before replacing it. **Delete draft** clears the single recovery slot and keeps the scene open. Browser storage can be cleared or run out of space.
 
 The project limit is 33 MiB. Studio reads 1.7 projects. Files with the new scene features use format version 2 and require a compatible editor. Keep a separate copy of the original. Use **Download site** for a ZIP with the viewer.
 
 ## Open the exported page
 
-For a quick review in the local preview, choose **Offline preview → Save HTML**. Open `Web3D-preview.html` directly in a modern desktop browser. The single file contains the player, model, tour, finishes, any image pixels and notices. The model works with the network disconnected. The HTML uses more space than the ZIP because it embeds the assets as text. Keep your `.web3d` project for editing. Only open HTML exports from sources you trust.
+For a quick review, choose **Offline preview → Save HTML**. Open `Web3D-preview.html` directly in a modern desktop browser. The single file contains the player, model, tour, finishes, any image pixels and notices. The model works with the network disconnected. The HTML uses more space than the ZIP because it embeds the assets as text. Keep your `.web3d` project for editing. Only open HTML exports from sources you trust.
 
 ### Serve the ZIP
 

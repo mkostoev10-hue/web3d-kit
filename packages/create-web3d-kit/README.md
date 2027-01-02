@@ -4,7 +4,7 @@ Create an editable Three.js product site in one new folder. Start with a [galler
 
 ## Create a site
 
-Studio 2.0 is a local preview. Run the CLI from this checkout to try multiple GLB models, tours, finish options and an interactive export. The hosted links above refer to the published 1.7 demo.
+Try [three models in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo) or change [the finish of a coupe](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=lacquer). Use **Save HTML** for an offline preview or **Download site** for a folder you can host.
 
 Use Node.js 22 or newer. From the root of a [Web3D Kit source checkout or archive](https://github.com/mkostoev10-hue/web3d-kit), create a sibling directory.
 
@@ -15,10 +15,11 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-To use the registry **after the owner has published and verified this version**, run the following in the parent directory.
+Alternatively, download the generator from the [2.0.0 release](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v2.0.0) and run these commands in an empty directory.
 
 ```sh
-npm create web3d-kit@2.0.0-alpha.1 my-scene
+tar -xzf create-web3d-kit-2.0.0.tgz
+node package/cli.mjs my-scene
 cd my-scene
 npm ci --ignore-scripts
 npm run dev

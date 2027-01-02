@@ -400,7 +400,8 @@ function restoreEdits(data) {
 function edits() {
 	return {
 		...(parts.length && { parts }),
-		...(layout.length && { layout }),
+		// Keep compositions in format 2 even before the first object moves.
+		...((layout.length || viewer.models().length > 1) && { layout }),
 		...(finishes.length && { finishes }),
 		...(tour.length && { tour }),
 	};
@@ -769,6 +770,10 @@ async function loadModel(file, template, mode) {
 	);
 	let message;
 	try {
+		if (!adding && !(await draft.canReplace()))
+			throw new Error(
+				"Could not save your draft. Use Save project before opening another file.",
+			);
 		if (opening) {
 			if (!/\.web3d$/i.test(file.name))
 				throw new Error("Choose a .web3d project.");
@@ -917,20 +922,25 @@ async function saveSite(format) {
 	notify(format === "html" ? "Preparing offline page…" : "Preparing ZIP…");
 	try {
 		const { downloadSite } = await import("./export.mjs");
+		const settings = viewer.get();
+		// A browser may be unable to encode JPEGs even when the scene is valid.
+		const poster = await viewer.poster().catch(() => undefined);
 		await downloadSite(
 			source,
-			viewer.get(),
+			settings,
 			title.value.trim() || defaultTitle,
 			hotspots,
 			{ ...edits(), maps },
-			await viewer.poster(),
+			poster,
 			format,
 		);
 		busy = false;
 		notify(
-			format === "html"
-				? "Open the downloaded HTML file in a browser."
-				: "ZIP ready. See the included instructions to run your site.",
+			!poster
+				? "Downloaded without a JPEG preview. The interactive scene is included."
+				: format === "html"
+					? "Open the downloaded HTML file in a browser."
+					: "ZIP ready. See the included instructions to run your site.",
 		);
 	} catch (error) {
 		notify(`Download failed. ${error.message}`, true);

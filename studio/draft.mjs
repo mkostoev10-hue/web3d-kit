@@ -57,11 +57,8 @@ export function mountDraft({ current, serialize, restore }) {
 	const load = find("load");
 	const remove = find("delete");
 	const info = find("info");
-	let db,
-		saved,
-		timer,
-		pending,
-		writing = false;
+	let db, saved, timer, pending, writing;
+	let failedWrite = false;
 	// A document can be discarded before IndexedDB's first callback. Only
 	// request a navigation warning while an opted-in edit is still at risk.
 	function warn(event) {
@@ -71,7 +68,7 @@ export function mountDraft({ current, serialize, restore }) {
 	}
 	function render() {
 		const active = toggle.checked;
-		const saving = writing || Boolean(pending);
+		const saving = Boolean(writing || pending);
 		if (saving) window.addEventListener("beforeunload", warn);
 		else window.removeEventListener("beforeunload", warn);
 		toggle.setAttribute("aria-checked", String(active));
@@ -96,30 +93,40 @@ export function mountDraft({ current, serialize, restore }) {
 	function fail(error) {
 		toggle.checked = false;
 		pending = null;
-		writing = false;
+		writing = null;
 		render();
 		info.textContent = `${error.message} Use Save project to keep a copy.`;
 		find("state").textContent = "Paused";
 	}
-	async function flush() {
+	async function write(step) {
+		const data = JSON.parse(step.data);
+		const file = serialize(data, step.source, step.maps);
+		saved = await record(db, "save", saved?.revision, {
+			title: data.title.trim() || "Untitled scene",
+			file,
+		});
+	}
+	function flush() {
 		clearTimeout(timer);
-		if (writing || !pending) return;
+		// A file import must wait for both the current write and any edits queued behind it.
+		if (writing) return writing;
+		if (!pending) return true;
 		const step = pending;
 		pending = null;
-		writing = true;
-		try {
-			const data = JSON.parse(step.data);
-			const file = serialize(data, step.source, step.maps);
-			saved = await record(db, "save", saved?.revision, {
-				title: data.title.trim() || "Untitled scene",
-				file,
-			});
-			writing = false;
-			render();
-			if (pending) flush();
-		} catch (error) {
-			fail(error);
-		}
+		writing = write(step).then(
+			() => {
+				writing = null;
+				failedWrite = false;
+				render();
+				return flush();
+			},
+			(error) => {
+				failedWrite = true;
+				fail(error);
+				return false;
+			},
+		);
+		return writing;
 	}
 	function changed() {
 		if (!toggle.checked) return;
@@ -128,10 +135,18 @@ export function mountDraft({ current, serialize, restore }) {
 		timer = setTimeout(flush, 900);
 		render();
 	}
+	function canReplace() {
+		// A pending save may have failed while a file picker was open.
+		if (failedWrite)
+			return confirm(
+				"The draft could not be saved. Discard this scene and open another file?",
+			);
+		return flush();
+	}
 	function pause() {
+		failedWrite = false;
 		if (!toggle.checked) return;
 		toggle.checked = false;
-		flush();
 		render();
 	}
 	toggle.onchange = () => {
@@ -184,5 +199,5 @@ export function mountDraft({ current, serialize, restore }) {
 		if (document.hidden) flush();
 	});
 	window.addEventListener("pagehide", flush);
-	return { changed, pause };
+	return { changed, canReplace, pause };
 }

@@ -21,7 +21,7 @@
 		"@biomejs/biome": "2.6.11",
 		"@playwright/test": "1.66.1"
 	},
-	"version": "2.0.0-alpha.1",
+	"version": "2.0.0",
 	"license": "MIT",
 	"engines": {
 		"node": ">=22"

@@ -202,6 +202,26 @@ test("a portable JPEG is available on its own and in an export without WebGL", a
 	expect(colors).toBeGreaterThan(30);
 });
 
+test("a failed JPEG capture keeps ZIP and HTML export available", async ({
+	page,
+}) => {
+	const { unzipSync } = await import("three/addons/libs/fflate.module.js");
+	await loadCube(page);
+	await page.evaluate(() => {
+		HTMLCanvasElement.prototype.toBlob = (done) => done(null);
+	});
+	await page.locator("#save-poster").click();
+	await expect(page.locator("#status")).toContainText("could not capture");
+	const files = unzipSync(await download(page, "#export"));
+	expect(files["model.glb"]).toBeDefined();
+	expect(files["poster.jpg"]).toBeUndefined();
+	await expect(page.locator("#status")).toContainText("without a JPEG");
+	const html = (await download(page, "#save-html")).toString();
+	expect(html).toContain('id="embedded-model.glb"');
+	expect(html).not.toContain('id="poster"');
+	await expect(page.locator("#status")).toContainText("without a JPEG");
+});
+
 test("bundled scenes open from the keyboard and allow adding samples without replacing the project", async ({
 	page,
 }) => {
@@ -344,6 +364,24 @@ test("finish choices survive undo, project transfer and keyboard selection on th
 		),
 	).toBe(true);
 	expect(errors).toEqual([]);
+});
+
+test("the initial finish has a unique accessible name", async ({ page }) => {
+	await loadCube(page);
+	await page.locator("#finish-panel summary").click();
+	await page.locator("#color").fill("#443388");
+	await page.locator("#finish-name").fill("As exported");
+	await page.locator("#finish-add").click();
+	await page.locator("#color").fill("#665511");
+	await openSite(page);
+	const original = page.getByRole("button", {
+		name: "As exported",
+		exact: true,
+	});
+	await expect(original).toHaveCount(1);
+	await expect(page.locator("#finish-label")).toHaveText("As exported 2");
+	await original.press("Enter");
+	await expect(page.locator("#finish-label")).toHaveText("As exported");
 });
 
 test("a new surface label follows a rigid part and disappears with it", async ({
@@ -527,9 +565,26 @@ test("local drafts are opt-in, recover changes and protect a newer version in an
 	await expect(other.locator("#draft-info")).toContainText("Latest copy");
 	await page.bringToFront();
 	await page.locator("#title").fill("Stale copy");
+	// Replacing the scene must wait for this tab's pending draft transaction.
+	await page.locator("#file").setInputFiles(cube);
 	await expect(page.locator("#draft-info")).toContainText("Another tab");
+	await expect(page.locator("#save-project")).toBeEnabled();
 	await expect(toggle).not.toBeChecked();
 	await expect(page.locator("#title")).toHaveValue("Stale copy");
+	// The conflict may already have arrived while the user was in the file picker.
+	let warning = "";
+	page.once("dialog", async (dialog) => {
+		warning = dialog.message();
+		await dialog.dismiss();
+	});
+	await page.locator("#file").setInputFiles(cube);
+	await expect.poll(() => warning).toContain("Discard");
+	await expect(page.locator("#title")).toHaveValue("Stale copy");
+	const { decodeProject } = await import("./studio/project.mjs");
+	const recovery = await download(page, "#save-project");
+	expect(decodeProject(Uint8Array.from(recovery).buffer).title).toBe(
+		"Stale copy",
+	);
 	await other.bringToFront();
 	await other.locator("#file").setInputFiles(cube);
 	await expect(other.locator("#draft-state")).toHaveText("Available");
@@ -547,6 +602,35 @@ test("local drafts are opt-in, recover changes and protect a newer version in an
 	await expect(toggle).toBeEnabled();
 	await expect(page.locator("#draft-load")).toBeHidden();
 	expect(errors).toEqual([]);
+});
+
+test("a composition requires format 2 even before any object moves", async ({
+	page,
+}) => {
+	await loadCube(page);
+	await page.locator("#color").fill("#c43720");
+	expect((await download(page, "#save-project"))[7]).toBe(1);
+	await page.locator("#parts-panel summary").click();
+	await page.locator("#sample-select").selectOption("speaker");
+	await page.locator("#sample-add").click();
+	await expect(page.locator("#model-select option")).toHaveCount(2, {
+		timeout: 15000,
+	});
+	const pair = await download(page, "#save-project");
+	expect(pair[7]).toBe(2);
+	await page.locator("#undo").click();
+	await expect(page.locator("#object-scope")).toBeHidden();
+	expect((await download(page, "#save-project"))[7]).toBe(1);
+	await page.locator("#project-file").setInputFiles({
+		name: "two.web3d",
+		mimeType: "application/octet-stream",
+		buffer: pair,
+	});
+	await expect(page.locator("body[data-ready]")).toHaveAttribute(
+		"data-source",
+		"project",
+	);
+	expect((await download(page, "#save-project"))[7]).toBe(2);
 });
 
 test("model layout and adjustable lighting survive re-opening, history and standalone export", async ({

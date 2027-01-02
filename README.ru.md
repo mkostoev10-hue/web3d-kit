@@ -4,15 +4,17 @@
 
 **[Открыть демо](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Открыть Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Руководство](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Использовать шаблон](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [English](README.md)
 
-[![Проигрыватель с двумя колонками и четыре ракурса камеры в Studio](docs/media/studio-2-preview.jpg)](docs/studio.ru.md#как-собрать-сцену)
+[![Проигрыватель с двумя колонками и четыре ракурса камеры в Studio](docs/media/studio-2-preview.jpg)](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo)
 
-[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 1.7](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0)
+[Задачи для новичков](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Задать вопрос или показать свою сцену](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [Что нового в 2.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v2.0.0)
 
-**Предварительная версия Studio 2.0 для локального запуска.** Ссылки выше ведут на опубликованную версию 1.7. Для просмотра новой версии установите Node.js 22 или новее и выполните `npm ci` и `npm run dev` в папке с исходниками этой сборки. Откройте [комнату с проигрывателем](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo), выберите **Objects → Whole model** и поверните одну колонку. Нажмите **Camera tour → Play tour**, чтобы посмотреть результат с четырёх ракурсов.
+**Попробуйте Studio 2.0.** В [комнате с проигрывателем](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=stereo) выберите **Objects → Whole model → Model 2** и поверните левую колонку. Нажмите **Camera tour → Play tour**, чтобы увидеть сцену с четырёх ракурсов.
 
-**Как показать результат заказчику.** Нажмите **Offline preview → Save HTML**. Откройте скачанный файл прямо в современном браузере с WebGL 2. Даже без интернета можно вращать модель и менять цвет **Flux Coupé**. Для размещения сайта выберите **Download site**, а для продолжения работы — **Save project**.
+**Как показать результат заказчику.** Нажмите **Offline preview → Save HTML**. Откройте скачанный файл прямо в современном браузере с WebGL 2. Даже без интернета можно вращать модель и менять цвет [Flux Coupé](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=lacquer). Для размещения сайта выберите **Download site**, а для продолжения работы — **Save project**.
 
-**Другие примеры.** В меню **Scenes** откройте **Forma Collection**, чтобы расположить часы рядом с телефоном, или **Flux Coupé**, чтобы подобрать цвет кузова и дисков. В руководстве показано, как [собрать сцену](docs/studio.ru.md#как-собрать-сцену), [сохранить черновик](docs/studio.ru.md#как-сохранить-и-открыть-проект) и скачать сайт.
+**Другие примеры.** В меню **Scenes** откройте [Forma Collection](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=forma), чтобы расположить часы рядом с телефоном, или [Flux Coupé](https://mkostoev10-hue.github.io/web3d-kit/studio/?scene=lacquer), чтобы подобрать цвет кузова и дисков. В руководстве показано, как [собрать сцену](docs/studio.ru.md#как-собрать-сцену), [сохранить черновик](docs/studio.ru.md#как-сохранить-и-открыть-проект) и скачать сайт.
+
+**Переход с 1.7.** Studio открывает старые проекты. Сохраняйте их копии отдельно. Файлы с несколькими моделями или новыми настройками требуют версии 2.0.
 
 **Метки.** Выберите **Woofer** на [колонке Cove](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) и измените описание динамика.
 

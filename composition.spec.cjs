@@ -3,6 +3,13 @@ const { extname } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { test, expect } = require("@playwright/test");
 
+function disableWebGL() {
+	const get = HTMLCanvasElement.prototype.getContext;
+	HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+		return type === "webgl2" ? null : get.call(this, type, ...args);
+	};
+}
+
 async function download(page, button) {
 	const pending = page.waitForEvent("download");
 	await page.locator(button).click();
@@ -162,6 +169,12 @@ test("one HTML file plays the real scene offline with safe titles, choices and a
 		);
 	});
 	expect(checked).toBe(true);
+	await offline.addInitScript(disableWebGL);
+	await offline.reload();
+	await expect(offline.locator("#retry")).toBeVisible({ timeout: 15000 });
+	await expect(offline.locator("#poster")).toBeVisible();
+	await expect(offline.locator("#status")).toContainText("WebGL 2");
+	await expect(offline.locator("#status")).not.toContainText("HTTP");
 	expect(errors).toEqual([]);
 });
 
@@ -172,12 +185,7 @@ test("a portable JPEG is available on its own and in an export without WebGL", a
 	await page.locator("#color").fill("#e84d13");
 	const poster = await download(page, "#save-poster");
 	expect([...poster.subarray(0, 3)]).toEqual([255, 216, 255]);
-	await page.addInitScript(() => {
-		const get = HTMLCanvasElement.prototype.getContext;
-		HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-			return type === "webgl2" ? null : get.call(this, type, ...args);
-		};
-	});
+	await page.addInitScript(disableWebGL);
 	await openSite(page, { fallback: true });
 	await expect(page.locator("canvas")).toBeHidden();
 	await expect(page.locator("#poster")).toBeVisible();

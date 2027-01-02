@@ -52,8 +52,11 @@ function unavailable() {
 	canvas.inert = true;
 	canvas.hidden = true;
 	hint.hidden = true;
-	document.querySelector("#status").textContent =
-		"Could not display this model. Check WebGL 2 and serve the complete export over HTTP or HTTPS.";
+	document.querySelector("#status").textContent = document.getElementById(
+		"web3d-notices",
+	)
+		? "Could not display this model. Open this file in a browser with WebGL 2 enabled."
+		: "Could not display this model. Check WebGL 2 and serve the complete export over HTTP or HTTPS.";
 	retry.hidden = false;
 }
 

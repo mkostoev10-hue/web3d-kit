@@ -2,7 +2,7 @@
 
 [Русский](studio.ru.md) · [Project setup](../README.md) · [Blender export](guide.md#1-export-a-model)
 
-Studio turns one self-contained 3D model into an interactive static page. You can try the whole workflow with the included camera or [Blender cube](../fixtures/cube.glb).
+Studio turns GLB models into an interactive static page. Start with the included camera or [Blender cube](../fixtures/cube.glb). The published demo covers the 1.7 workflow. For the 2.0 preview, run `npm ci` and `npm run dev` in this checkout and open [local Studio](http://127.0.0.1:4173/web3d-starter/studio/).
 
 ## First export
 
@@ -12,15 +12,34 @@ Studio turns one self-contained 3D model into an interactive static page. You ca
 4. Select **Mobile preview** to check the crop in a narrow frame. Adjust **Zoom** if the subject clips. Switch back with **Fit preview**. Test on a physical phone separately.
 5. Choose **Download site**. Extract `Web3D-site.zip` into its own folder. The archive includes `index.html`, `model.glb`, `settings.json`, the viewer, its dependencies and notices.
 
+## Build a scene
+
+Open **Scenes** in the local preview. Examples open in separate tabs. The menus also work with the keyboard.
+
+1. Choose [Listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo). In **Objects → Whole model**, select **Left speaker** and change its Y rotation. Only that speaker should turn. Select **Individual part** to adjust a single mesh. Click the mesh in the preview or use the list to pick a small part.
+2. To use your own files, **Import GLB** replaces the scene and **Objects → Add GLB** adds to it. You can also choose a built-in model and press **Add sample**. Studio packs the models into one GLB. Unsupported extensions such as embedded lights and material variants can prevent merging. Use **Undo** to remove the last addition.
+3. Try [Midnight blue](http://127.0.0.1:4173/web3d-starter/studio/?scene=lacquer). Set the wheel color separately from the paint. Use **Light direction & exposure** to move the highlight across the hood. For reflections, choose a 2∶1 panorama in Radiance HDR, PNG or JPEG, up to 2048 × 1024.
+4. For a mesh with UV coordinates, select **Choose image** in **Objects**. Use PNG or JPEG up to 2048 × 2048. Each imported image must fit in 12 MiB. The scene can hold up to eight custom color textures and one panorama. Allow 16 MiB in total for decoded pixels, with a combined 32 MiB limit for the GLB and those pixels.
+
+### Make a camera tour
+
+Open [Forma Collection](http://127.0.0.1:4173/web3d-starter/studio/?scene=forma). Choose a number in **Camera tour**, change the angle or zoom and press **Replace shot**. Use **Capture shot** to add a view. Name it and use the arrows to change its place in the sequence.
+
+- A tour holds up to eight shots. **Travel time** sets the transition into each shot after the first, from 0.4 to 8 seconds.
+- Use **Play tour** for a timed preview. With two or more shots, **Tour on scroll** follows the same path. With reduced motion enabled, select each view manually.
+- **Save poster** captures the current view as a JPEG without the editor. **Download site** adds a poster when available. The exported page can show it when interactive rendering fails.
+
 ## Save and reopen a project
 
 1. Open the [Flux coupe in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car). Under **Material**, increase **Clearcoat** to add a glossy layer to the paint. Increase **Coat roughness** to soften its reflections. Both sliders run from 0 to 1 and enable **Tint**. **Roughness** controls the underlying paint.
 2. Compare the finish with **Undo** and **Redo**. Outside text fields, use Ctrl+Z and Ctrl+Shift+Z (⌘Z and ⌘Shift+Z on Mac).
-3. Choose **Save project** to download `Web3D-project.web3d`. To resume, choose **Open project** or drop the file onto Studio. The file contains the original GLB, site title, scene settings and hotspots. You can move it to another device without copying the GLB separately.
+3. Choose **Save project** to download `Web3D-project.web3d`. To resume, choose **Open project** or drop the file onto Studio. The file includes the scene GLB, site title, settings, hotspots, object edits, camera shots and any custom images. You can move it to another device without copying the GLB separately.
 
-Studio keeps up to 50 edits in memory, including changes to the camera, materials, playback settings, title and hotspots. Opening a model or project starts a new history. The project omits the edit history, preview size and current animation frame.
+Studio keeps up to 50 edits in memory. Large model or texture changes can shorten this history. Opening another model or project starts a new history. The project omits undo steps, preview size and current animation frame.
 
-Studio accepts projects up to 33 MiB. The embedded GLB must still meet the 32 MiB model limit. Use **Download site** when you need a ZIP with the viewer.
+**Local draft** is optional and off by default. Turn on **Autosave in browser** and wait for **Saving…** to change to **On** before refreshing or closing the tab. Reopen the same Studio address in the same browser profile and choose **Restore draft**. Opening another file pauses saving. After a conflict between tabs, save your work as a project before reloading. **Delete draft** clears the single recovery slot and keeps the scene open. Browser storage can be cleared or run out of space.
+
+The project limit is 33 MiB. Studio reads 1.7 projects. Files with the new scene features use format version 2 and require a compatible editor. Keep a separate copy of the original. Use **Download site** for a ZIP with the viewer.
 
 ## Open the exported page
 
@@ -34,7 +53,7 @@ Open [the exported site](http://127.0.0.1:8000/). Check the title, finish and fr
 
 For hosting, keep the extracted folder structure intact. Serve `.mjs` files as JavaScript. Keep the license notices and set the canonical URL in `index.html` once the public address is known.
 
-**Privacy.** Studio reads files locally. Anyone with the project or ZIP can access the original GLB and its embedded metadata. Check [asset rights and credits](guide.md#asset-checklist). Remove private information from the model, title and hotspot text before saving a copy to share.
+**Privacy.** Studio reads files locally. The ZIP and project contain model data that can include private metadata and hidden geometry. Imported textures and panoramas are stored as pixels, without the source filenames or EXIF tags. Check [asset rights and credits](guide.md#asset-checklist), model metadata, visible content, titles, shot names and captions. Clear local drafts on a shared device.
 
 ## Label product details
 
@@ -44,7 +63,7 @@ Open the [Cove speaker in Studio](https://mkostoev10-hue.github.io/web3d-kit/stu
 2. Give the hotspot a title of up to 80 characters and a description of up to 360. You can add up to 12 hotspots. To remove one, select it and choose **Delete hotspot**.
 3. Choose **Download site**. On the exported page, select a number to read the label. Press Escape or select the same number again to close it.
 
-Hotspots stay at fixed positions on the model. They turn with the model but do not follow individual parts during animation or **Explode**. Check the placement from several angles. **Reset** keeps your hotspots. Loading another model replaces them, so save your project first.
+New hotspots on rigid parts follow the part and disappear when it is hidden. Older hotspots and labels placed on deforming meshes keep their positions in the scene. Check the placement from several angles. **Reset** keeps your hotspots. Loading another model replaces them, so save your project first.
 
 ## Play GLB animations
 
@@ -64,7 +83,7 @@ The exported page opens at the first frame of the saved clip. A reduced motion p
 - **Finish.** Try **Matte** or **Chrome** and fine-tune the result. Changing color, metalness or roughness enables **Tint**. Name editable meshes or nodes `PaintBody` or `PaintTrim` to limit changes to those surfaces. The material name `Finish` also marks editable surfaces. If neither marker exists, the entire model changes. Names are case-sensitive.
 - **Clearcoat.** Increase **Clearcoat** above zero before adjusting **Coat roughness**. **Matte** and **Chrome** reset the coat. Unlit materials (`KHR_materials_unlit`) accept color changes but show no clearcoat highlights.
 - **Explode.** Export separate top-level parts to spread them apart. A single merged mesh stays together.
-- **Reset.** Restore the scene defaults while keeping the selected model, title and preview size.
+- **Reset.** Restore the starting settings. Models, images, title and hotspots stay in the scene. Use **Imported images → Remove all** to remove extra textures and the panorama. Embedded GLB images stay in the model.
 
 ## If an import fails
 

@@ -276,7 +276,7 @@ async function changeImage(slot, file) {
 	const selected = partsUI.selected();
 	const model = modelUI.selected();
 	try {
-		const next = maps.filter((item) => item.slot !== slot);
+		const next = slot === null ? [] : maps.filter((item) => item.slot !== slot);
 		if (file) {
 			const { readImage } = await import("./read-image.mjs");
 			next.push(await readImage(file, slot));
@@ -299,6 +299,10 @@ async function changeImage(slot, file) {
 		updateControls();
 	}
 }
+byId("images-clear").onclick = async () => {
+	await changeImage(null);
+	if (!maps.length) byId("undo").focus();
+};
 for (const prefix of ["map", "environment"]) {
 	const slot = () => (prefix === "map" ? partsUI.selected() : "environment");
 	const input = byId(`${prefix}-file`);
@@ -697,7 +701,11 @@ byId("reset").onclick = () => {
 	viewer.setTour(tour);
 	apply(restoreSettings(initial));
 	viewer.rewind();
-	notify("Scene settings reset.");
+	notify(
+		maps.length
+			? "Settings reset. Imported images kept."
+			: "Scene settings reset.",
+	);
 };
 for (const size of ["desktop", "mobile"]) {
 	byId(size).onclick = () => {
@@ -709,6 +717,8 @@ for (const size of ["desktop", "mobile"]) {
 
 function installModel(buffer, stats, kind) {
 	source = buffer;
+	byId("custom-images").hidden = !maps.length;
+	byId("image-count").textContent = maps.length;
 	refreshImage("environment", "environment");
 	body.dataset.source = kind;
 	const clips = viewer.clips();

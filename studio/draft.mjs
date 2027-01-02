@@ -62,9 +62,18 @@ export function mountDraft({ current, serialize, restore }) {
 		timer,
 		pending,
 		writing = false;
+	// A document can be discarded before IndexedDB's first callback. Only
+	// request a navigation warning while an opted-in edit is still at risk.
+	function warn(event) {
+		flush();
+		event.preventDefault();
+		event.returnValue = true;
+	}
 	function render() {
 		const active = toggle.checked;
 		const saving = writing || Boolean(pending);
+		if (saving) window.addEventListener("beforeunload", warn);
+		else window.removeEventListener("beforeunload", warn);
 		toggle.setAttribute("aria-checked", String(active));
 		toggle.disabled = !db || (!active && (saving || Boolean(saved)));
 		find("state").textContent = saving
@@ -78,9 +87,11 @@ export function mountDraft({ current, serialize, restore }) {
 		find("actions").hidden = !saved;
 		remove.hidden = !saved;
 		load.disabled = remove.disabled = saving;
-		info.textContent = saved
-			? `${saved.title} · ${new Date(saved.revision).toLocaleString()}`
-			: "One draft in this browser. Opening another file pauses autosave. Save a project for a permanent copy.";
+		info.textContent = saving
+			? "Saving the draft. Keep this tab open until saving finishes."
+			: saved
+				? `${saved.title} · ${new Date(saved.revision).toLocaleString()}`
+				: "One draft in this browser. Opening another file pauses autosave. Save a project for a permanent copy.";
 	}
 	function fail(error) {
 		toggle.checked = false;

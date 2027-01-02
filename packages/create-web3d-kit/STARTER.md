@@ -7,7 +7,8 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-- [Studio](http://127.0.0.1:4173/web3d-starter/studio/) lets you open a self-contained GLB file, adjust the scene and download a standalone site.
+- [Studio](http://127.0.0.1:4173/web3d-starter/studio/) lets you arrange local GLB models, adjust materials and download a standalone site.
+- [Listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo) opens three objects with a tour. Choose **Camera tour** to try a different viewpoint and **Save project** to keep an editable copy.
 - [Documentation](http://127.0.0.1:4173/web3d-starter/learn/) covers the editor, exports and integration examples.
 - [Gallery](http://127.0.0.1:4173/web3d-starter/gallery/) contains interactive product templates.
 - [Kino 35](http://127.0.0.1:4173/web3d-starter/) demonstrates the camera assembly and surface finishes.

@@ -1,16 +1,16 @@
 # Web3D Kit
 
-**Turn a Blender model into an interactive product page.** Drop a self-contained GLB into your browser, edit the scene and export a static Three.js site. Your model stays on your device.
+**Build an interactive product page from your Blender models.** Arrange objects, adjust finishes and plan camera moves in your browser. Export a Three.js site you can host anywhere. Your files stay on your device.
 
 **[Live demo](https://mkostoev10-hue.github.io/web3d-kit/)** · **[Open Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/)** · **[Guides](https://mkostoev10-hue.github.io/web3d-kit/learn/)** · **[Use this template](https://github.com/mkostoev10-hue/web3d-kit/generate)** · [По-русски](README.ru.md)
 
-<a href="https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car">
-  <img src="docs/media/studio17.webp" width="100%" alt="Flux coupe in Studio with controls for editing the scene and saving the project">
-</a>
+[![A turntable and two speakers in Studio with four saved camera shots](docs/media/studio-2-preview.jpg)](docs/studio.md#build-a-scene)
 
 [Good first issues](https://github.com/mkostoev10-hue/web3d-kit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [Ask a question or share a scene](https://github.com/mkostoev10-hue/web3d-kit/discussions) · [What’s new in 1.7](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0)
 
-**Try 1.7.** Open the [Flux coupe in Studio](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=car). Increase **Clearcoat** and compare the reflections with **Undo** and **Redo**. Choose **Save project** to download a `.web3d` file. Use **Open project** to resume editing later, even on another device.
+**Studio 2.0 preview · local build.** The links above open the published 1.7 release. In a checkout of this preview, run `npm ci` and `npm run dev` with Node.js 22 or newer. Open the [listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo), select **Objects → Whole model** and rotate one speaker. Choose **Camera tour → Play tour** to see the result from four angles.
+
+**More examples.** In **Scenes**, open **Forma Collection** to position a watch beside a phone or **Midnight blue** to change paint and wheel finishes. [Learn to build a scene](docs/studio.md#build-a-scene), [save a draft](docs/studio.md#save-and-reopen-a-project) and export the result.
 
 **Hotspots.** Select **Woofer** on the [Cove speaker](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and edit its description.
 
@@ -22,7 +22,7 @@
 2. Drag to choose a viewing angle, adjust **Intensity** and check **Mobile preview**.
 3. Select **Download site**. Extract `Web3D-site.zip` and [serve the folder over HTTP](docs/studio.md#open-the-exported-page).
 
-The ZIP includes the viewer. Both the ZIP and the [editable project](docs/studio.md#save-and-reopen-a-project) contain the original GLB, its metadata, the page title, settings and hotspots. Check for private information before sharing either file.
+The ZIP includes the viewer. Both the ZIP and the [editable project](docs/studio.md#save-and-reopen-a-project) can expose model data, metadata, custom images, titles and labels. Review them before sharing.
 
 ## Eight interactive examples
 

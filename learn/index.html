@@ -36,6 +36,7 @@
       <nav aria-label="On this page">
         <strong>On this page</strong>
         <a href="#model">Choose a model</a>
+        <a href="#objects">Objects and tours</a>
         <a href="#camera">Camera</a>
         <a href="#finish">Lighting and finish</a>
         <a href="#motion">Motion</a>
@@ -51,6 +52,13 @@
           <h2>Choose a model</h2>
           <p>Use a browser with WebGL 2. Start with the watch or choose <strong>Import GLB</strong> in <a href="../studio/">Studio</a> to load your own model. You can also drop a single <code>.glb</code> file onto the preview. The file stays on your device.</p>
           <p>Enter a <strong>Site title</strong>. This becomes the heading on your exported page.</p>
+        </section>
+        <section id="objects">
+          <h2>Arrange a scene and plan a tour</h2>
+          <p>Open <a href="../studio/?scene=stereo">Listening room</a>. In <strong>Objects → Whole model</strong>, choose one speaker and turn it toward the turntable. Use <strong>Individual part</strong> to pick a single surface from the preview or list.</p>
+          <p>Use <strong>Add GLB</strong> to place another object beside the first. <strong>Import GLB</strong> replaces the scene. For a mesh with UV coordinates, try <strong>Choose image</strong> to add a PNG or JPEG. To light the scene with a panorama, open <strong>Light direction &amp; exposure</strong>.</p>
+          <p>In <a href="../studio/?scene=forma">Forma Collection</a>, open <strong>Camera tour</strong>. Select a shot, turn the watch toward you and choose <strong>Replace shot</strong>. Use <strong>Capture shot</strong> to add a view. Set a name and the travel time into each view after the first.</p>
+          <p>Choose <strong>Play tour</strong> for a timed preview or enable <strong>Tour on scroll</strong>. With reduced motion, jump between shots by selecting their numbers. The exported site keeps up to eight views.</p>
         </section>
         <section id="camera">
           <h2>Frame the watch</h2>
@@ -83,14 +91,15 @@
         <section id="project">
           <h2>Save and reopen a project</h2>
           <p>Try the <a href="../studio/?model=car">Flux coupe in Studio</a>. Under <strong>Material</strong>, raise <strong>Clearcoat</strong> to add a glossy layer to the paint. Increase <strong>Coat roughness</strong> for softer reflections. Compare the result with <strong>Undo</strong> and <strong>Redo</strong>.</p>
-          <p>Choose <strong>Save project</strong> to download <code>Web3D-project.web3d</code>. Choose <strong>Open project</strong> or drop the file onto Studio to restore the original GLB, title, settings and hotspots. Check the model metadata and labels before sharing the file.</p>
-          <p>Studio keeps up to 50 edits in memory. Opening a model or project clears that history. Save before switching models.</p>
+          <p>Choose <strong>Save project</strong> to download <code>Web3D-project.web3d</code>. Choose <strong>Open project</strong> or drop the file onto Studio to restore the scene, title, settings, textures, shots and hotspots. Check the model metadata and labels before sharing the file.</p>
+          <p>Studio keeps up to 50 edits in memory. Large files may shorten your history. Opening a model or project clears that history. Save before switching models.</p>
+          <p>Optional <strong>Local draft</strong> recovery keeps one copy in this browser. Turn on <strong>Autosave in browser</strong>. Wait for <strong>On</strong> before leaving. Use <strong>Restore draft</strong> on your next visit. Clear the draft on shared devices.</p>
         </section>
         <section id="hotspots">
           <h2>Label product details</h2>
           <p>Open the <a href="../studio/?model=speaker">Cove speaker in Studio</a>. Select a number on the speaker or a title in the <strong>Hotspots</strong> list. Edit <strong>Title</strong> and <strong>Description</strong> to explain a feature.</p>
           <p>Choose <strong>Add hotspot</strong> and tap or click the model. For keyboard placement, center the part, choose <strong>Add hotspot</strong>, focus the preview and press <kbd>Enter</kbd>. Press <kbd>Escape</kbd> to cancel placement.</p>
-          <p>Add up to 12 hotspots with titles of up to 80 characters and descriptions of up to 360. Hotspots turn with the model but stay in place when individual parts animate or move apart. Check the labels from several angles before you <a href="./export/#download">download the site</a>.</p>
+          <p>Add up to 12 hotspots with titles of up to 80 characters and descriptions of up to 360. New hotspots move with rigid parts. Older markers and those on deforming surfaces stay at their scene position. Check the labels from several angles before you <a href="./export/#download">download the site</a>.</p>
         </section>
         <section id="animation">
           <h2>Play a GLB animation</h2>
@@ -113,7 +122,8 @@
         </section>
         <section id="imports">
           <h2>Fix a failed import</h2>
-          <p>For a saved project, select the complete <code>.web3d</code> file (up to 33 MiB) with <strong>Open project</strong>. The embedded model must meet the GLB limits below.</p>
+          <p>For a saved project, select the complete <code>.web3d</code> file (up to 33 MiB) with <strong>Open project</strong>. The embedded model must meet the GLB limits below. The model and custom image pixels must fit in 32 MiB together.</p>
+          <p>Additional textures can be up to 2048 × 2048. Panoramas need a width twice the height, up to 2048 × 1024. Keep each source image within 12 MiB. Budget up to 16 MiB of decoded pixels for eight textures and one panorama combined.</p>
           <p>Export a self-contained GLB 2.0 with one binary chunk. Embed the geometry and PNG or JPEG images. Remove external references and data URLs. Turn off Draco, Meshopt and GPU instancing.</p>
           <details>
             <summary>Check the import limits</summary>

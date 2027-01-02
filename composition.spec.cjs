@@ -271,6 +271,20 @@ test("private image names stay out of projects and exports as textures and HDR l
 	await input.setInputFiles({ ...hdr, buffer: hdr.buffer.subarray(0, -1) });
 	await expect(page.locator("#status[data-error]")).toContainText("Radiance");
 	await check();
+	await page.locator("#reset").click();
+	await expect(page.locator("#image-count")).toHaveText("2");
+	await expect(page.locator("#custom-images")).toContainText("project and ZIP");
+	await check();
+	await page.locator("#images-clear").click();
+	await expect(page.locator("#custom-images")).toBeHidden();
+	await expect(page.locator("#environment-clear")).toBeHidden();
+	await expect(page.locator("#map-clear")).toBeHidden();
+	const cleared = await download(page, "#save-project");
+	const { decodeProject } = await import("./studio/project.mjs");
+	expect(decodeProject(Uint8Array.from(cleared).buffer).maps).toBeUndefined();
+	await page.locator("#undo").click();
+	await expect(page.locator("#image-count")).toHaveText("2");
+	await check();
 	await page.locator("#map-clear").click();
 	await expect(page.locator("#map-clear")).toBeHidden();
 	await page.locator("#undo").click();
@@ -314,6 +328,22 @@ test("local drafts are opt-in, recover changes and protect a newer version in an
 	await page.locator("#title").fill("Local draft 1");
 	await toggle.check();
 	await expect(page.locator("#draft-info")).toContainText("Local draft 1");
+	const canLeave = () =>
+		page.evaluate(() =>
+			window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+		);
+	expect(await canLeave()).toBe(true);
+	expect(
+		await page.locator("#title").evaluate((input) => {
+			input.value = "Pending edit";
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			return window.dispatchEvent(
+				new Event("beforeunload", { cancelable: true }),
+			);
+		}),
+	).toBe(false);
+	await expect(page.locator("#draft-info")).toContainText("Pending edit");
+	expect(await canLeave()).toBe(true);
 	await page.locator("#title").fill("Recover this");
 	await page.locator("#exposure").evaluate((slider) => {
 		slider.value = "1.65";

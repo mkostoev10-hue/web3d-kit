@@ -44,8 +44,9 @@
       <article id="guide" tabindex="-1">
         <section id="download">
           <h2>Download the site</h2>
-          <p>To keep an <a href="../#project">editable copy</a>, choose <strong>Save project</strong>. The <code>.web3d</code> file includes your original GLB and its metadata, title, settings and hotspots. Check them for private information before sharing it.</p>
+          <p>To keep an <a href="../#project">editable copy</a>, choose <strong>Save project</strong>. The <code>.web3d</code> file includes the scene GLB, its metadata, imported images, title, settings, shots and hotspots. Check them for private information before sharing it.</p>
           <p>In <a href="../../studio/">Studio</a>, check the title, lighting and <a href="../#preview">mobile view</a>. Choose <strong>Download site</strong>, then extract <code>Web3D-site.zip</code> into an empty folder. Keep all the files together.</p>
+          <p>Review any hidden parts and extra images before sharing. <strong>Reset</strong> keeps your imported textures and panorama. Use <strong>Imported images → Remove all</strong> to clear them. Hidden objects and images embedded in the GLB are still in the file.</p>
           <p>If you only have a GLB from the gallery, choose <strong>Edit in Studio</strong> on the model’s gallery page to access the site export.</p>
           <p>For a model with <a href="../#animation">animation clips</a>, pause before downloading to let visitors start the animation. Download while playing to enable autoplay. Visitors who prefer reduced motion always start paused and can press <strong>Play</strong>.</p>
         </section>
@@ -54,6 +55,7 @@
           <p>With Python 3 installed, open a terminal in the extracted folder next to <code>index.html</code>. Start a server on your computer.</p>
           <pre><code>python -m http.server 8000 --bind 127.0.0.1</code></pre>
           <p>Visit <code>http://127.0.0.1:8000/</code> in a WebGL 2 browser. Move the <strong>Rotation</strong> slider, zoom in and choose <strong>Reset view</strong>. The model should return to the angle you saved in Studio. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop the server.</p>
+          <p>If you made a camera tour, choose each shot in the camera menu. Check the order with <strong>Play tour</strong> when motion is enabled.</p>
           <p>If you added <a href="../#hotspots">hotspots</a>, turn the model to bring a marker into view. Select its number to read the label. Select it again or press <kbd>Escape</kbd> to close it.</p>
           <details>
             <summary>Why is the viewer blank?</summary>
@@ -64,8 +66,10 @@
           <h2>What’s in the ZIP?</h2>
           <ul>
             <li><code>index.html</code> holds the title, heading and player controls.</li>
-            <li><code>model.glb</code> contains your original 3D model and any embedded clips.</li>
-            <li><code>settings.json</code> stores the initial view, lighting, material and motion settings, including the selected clip index (<code>clip</code>), playback state (<code>playing</code>) and speed (<code>speed</code>).</li>
+            <li><code>model.glb</code> contains the scene geometry, embedded images and any animation clips.</li>
+            <li><code>maps.bin</code> stores extra texture and panorama pixels when used. Keep it together with its matching <code>settings.json</code>.</li>
+            <li><code>poster.jpg</code> is a still preview, included when available for browsers that cannot display the model.</li>
+            <li><code>settings.json</code> stores the initial view, lighting, object edits, camera shots, material and motion settings, including the selected clip index (<code>clip</code>), playback state (<code>playing</code>) and speed (<code>speed</code>).</li>
             <li>The <code>hotspots</code> array in <code>settings.json</code> holds each marker’s position, title and description. Check these for private information before publishing.</li>
             <li>The player scripts, stylesheet and <code>vendor/</code> folder run the page with local Three.js modules.</li>
             <li><code>README.md</code> explains the controls. Keep <code>LICENSE</code>, <code>THIRD_PARTY.md</code> and the library headers intact.</li>

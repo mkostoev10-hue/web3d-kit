@@ -88,11 +88,18 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6H10a7 7 0 0 0-7 7v2"/></svg>
           </button>
         </div>
-        <button type="button" id="reset" disabled title="Reset all scene settings">
+        <button type="button" id="reset" disabled title="Reset settings. Keep models, imported images, title and hotspots.">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 2.6 7"/></svg>Reset
         </button>
       </div>
       <fieldset id="controls" disabled aria-label="Scene settings">
+        <section class="texture" id="custom-images" hidden>
+          <div class="line">
+            <h3>Imported images <span class="panel-count" id="image-count"></span></h3>
+            <button id="images-clear" type="button" aria-label="Remove all imported textures and the panorama">Remove all</button>
+          </div>
+          <p>Reset keeps these images. They are included in the project and ZIP.</p>
+        </section>
         <details id="parts-panel">
           <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Objects<span class="panel-count" id="part-count"></span></summary>
           <div class="line append">
@@ -231,7 +238,7 @@
           <p class="reduced">Your device prefers reduced motion. Automatic movement may be limited.</p>
         </section>
       </fieldset>
-      <p class="note">Drop a self-contained GLB up to 32 MiB or a .web3d project up to 33 MiB. Edits stay local. Only share models you have rights to distribute.</p>
+      <p class="note">Drop a GLB up to 32 MiB or a .web3d project up to 33 MiB. Files stay local. Check hidden geometry, images, metadata and distribution rights before sharing.</p>
     </aside>
   </main>
 </div>

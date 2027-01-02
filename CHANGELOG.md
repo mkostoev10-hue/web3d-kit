@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased · Studio 2.0 preview
+
+- Arrange multiple GLB models and edit individual materials, positions, rotations, scale and visibility. Open three editable examples from **Scenes**.
+- Import PNG or JPEG textures and a local 2∶1 HDR or standard panorama. Adjust the lights, shadows, exposure and wheel finishes. Review or remove imported images before exporting.
+- Build a tour of up to eight named views with individual transition times. Play it, follow it on scroll or jump between shots with reduced motion.
+- Attach new hotspots to rigid parts. Download a JPEG poster and include it as a fallback in the standalone player.
+- Recover edits from an opt-in local draft. Studio warns about pending saves where supported and prevents a stale tab from silently replacing a newer draft.
+- Open 1.7 projects. Enhanced projects use file format 2, which older editors cannot read. Keep original files before upgrading.
+
 ## [1.7.0](https://github.com/mkostoev10-hue/web3d-kit/releases/tag/v1.7.0) · 2027-01-02
 
 - Save a local `.web3d` file with your original GLB, scene settings, title and hotspots. Open it on another device or drop it back into Studio. An invalid file leaves the current scene intact.

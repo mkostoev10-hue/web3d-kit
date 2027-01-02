@@ -303,7 +303,7 @@ function prepare({ scene, scenes, parser, animations }, maps) {
 	pivot.add(scene);
 	const half = new T.Vector3();
 	const layout = createParts(models, { groups: true });
-	// Share one soft-shadow texture. Keep draw calls bounded on dense imports.
+	// Share one contact shadow material. Keep draw calls bounded on dense imports.
 	const contacts =
 		models.length <= 12
 			? models.map((model) => ({ model, box: new T.Box3() }))
@@ -493,19 +493,30 @@ function prepare({ scene, scenes, parser, animations }, maps) {
 }
 
 function floorShadow() {
-	const sheet = document.createElement("canvas");
-	sheet.width = sheet.height = 128;
-	const ctx = sheet.getContext("2d");
-	const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-	fade.addColorStop(0, "rgba(0,0,0,.33)");
-	fade.addColorStop(0.52, "rgba(0,0,0,.12)");
-	fade.addColorStop(1, "rgba(0,0,0,0)");
-	ctx.fillStyle = fade;
-	ctx.fillRect(0, 0, 128, 128);
+	// Fade the ground at the viewport edge, so it never draws a hard line
+	// against the surrounding page when a close view crops the shadow.
 	const shadow = new T.Mesh(
 		new T.PlaneGeometry(1, 1),
-		new T.MeshBasicMaterial({
-			map: new T.CanvasTexture(sheet),
+		new T.ShaderMaterial({
+			uniforms: { strength: { value: 1 } },
+			vertexShader: `
+				varying vec2 local;
+				varying vec3 clip;
+				void main() {
+					local = uv * 2.0 - 1.0;
+					gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+					clip = gl_Position.xyw;
+				}`,
+			fragmentShader: `
+				varying vec2 local;
+				varying vec3 clip;
+				uniform float strength;
+				void main() {
+					vec2 position = abs(clip.xy / clip.z);
+					float edge = 1.0 - smoothstep(0.76, 1.0, max(position.x, position.y));
+					float falloff = max(0.0, 1.0 - length(local));
+					gl_FragColor = vec4(0.0, 0.0, 0.0, strength * edge * 0.33 * falloff * sqrt(falloff));
+				}`,
 			transparent: true,
 			depthWrite: false,
 			toneMapped: false,
@@ -660,7 +671,7 @@ export function createViewer(
 		rim.position.set(3, 3, -4).applyAxisAngle(up, rotation);
 		scene.environmentRotation.y = rotation;
 		renderer.toneMappingExposure = settings.exposure;
-		shadow.material.opacity = settings.shadow;
+		shadow.material.uniforms.strength.value = settings.shadow;
 		key.intensity = settings.light * preset.key;
 		rim.intensity = settings.light * preset.rim;
 

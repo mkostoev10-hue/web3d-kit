@@ -117,11 +117,33 @@ test("one HTML file plays the real scene offline with safe titles, choices and a
 		if (/^https?:/.test(request.url()))
 			errors.push("Unexpected remote request");
 	});
+	// Read the actual bottom row before the WebGL drawing buffer is cleared.
+	await offline.addInitScript(() => {
+		window.__THREE_DEVTOOLS__ = new EventTarget();
+		window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+			if (!detail.isScene || window.sceneObserved) return;
+			window.sceneObserved = true;
+			detail.onAfterRender = (renderer) => {
+				const gl = renderer.getContext();
+				const width = gl.drawingBufferWidth;
+				const row = new Uint8Array(width * 4);
+				gl.readPixels(0, 0, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+				// The close view of Flux has a #dce5ef background. A hard
+				// shadow cutoff previously darkened this edge by 16 levels.
+				window.edgeMatches = row.every(
+					(channel, i) => i % 4 !== 0 || Math.abs(channel - 220) <= 2,
+				);
+			};
+		});
+	});
 	await context.setOffline(true);
 	await offline.goto(pathToFileURL(file).href);
 	await expect(offline.locator("body[data-ready]")).toBeVisible({
 		timeout: 15000,
 	});
+	await expect
+		.poll(() => offline.evaluate(() => window.edgeMatches))
+		.toBe(true);
 	await expect(offline.getByRole("heading")).toHaveText(title);
 	await expect(offline.locator("h1 b")).toHaveCount(0);
 	await expect(offline.locator("#finish-label")).toHaveText("Cobalt");
@@ -554,7 +576,7 @@ test("model layout and adjustable lighting survive re-opening, history and stand
 						yaw: Math.round((group?.rotation.y * 180) / Math.PI),
 						key: light.position.toArray().map((n) => Math.round(n * 10) / 10),
 						exposure: window.exposure,
-						shadow: plane.material.opacity,
+						shadow: plane.material.uniforms.strength.value,
 					};
 				}),
 			)

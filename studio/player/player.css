@@ -293,7 +293,71 @@ svg {
 	margin-left: 0.5rem;
 }
 
+#finishes {
+	flex: none;
+	gap: 0.75rem;
+	padding: 0.2rem 0.4rem 0.2rem 1.2rem;
+	border-radius: 1.8rem;
+	background: var(--glass);
+	border: 1px solid var(--rim);
+	box-shadow: 0 5px 22px -12px #14120c36;
+}
+#finishes:not([hidden]),
+#finish-options {
+	display: flex;
+	align-items: center;
+	max-width: 100%;
+}
+#finish-label {
+	min-width: 0;
+	max-width: 10rem;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: 0.92rem;
+	font-weight: 550;
+}
+#finish-options button {
+	position: relative;
+	flex-shrink: 1;
+	outline-offset: -2px;
+}
+#finish-options button::before {
+	content: "";
+	position: absolute;
+	inset: 0.55rem;
+	border-radius: 50%;
+	background: var(--swatch, linear-gradient(135deg, #ddd 49%, #555 51%));
+	box-shadow:
+		inset 0 0 0 1px #0002,
+		inset 2px 3px 5px #fff4;
+	forced-color-adjust: none;
+}
+#finish-options button[aria-pressed="true"]::after {
+	content: "";
+	position: absolute;
+	inset: 0.28rem;
+	border-radius: 50%;
+	border: 2px solid currentColor;
+}
 @media (max-width: 38rem) {
+	header:has(#finishes:not([hidden])) {
+		flex-direction: column;
+		gap: 0.48rem;
+	}
+	h1 {
+		max-width: 100%;
+	}
+	#finishes {
+		flex-direction: column-reverse;
+		gap: 0;
+		padding: 0.1rem 0.35rem 0.4rem;
+		border-radius: 1.4rem;
+	}
+	#finish-label {
+		max-width: min(15rem, 80vw);
+		font-size: 0.8rem;
+	}
 	:root {
 		--gutter: 1rem;
 	}
@@ -335,6 +399,17 @@ svg {
 	}
 	fieldset {
 		padding: 0.2rem;
+	}
+	header:has(#finishes:not([hidden])),
+	#finishes {
+		flex-direction: row;
+		padding: 0;
+	}
+	#finishes {
+		margin-left: auto;
+	}
+	#finish-label {
+		display: none;
 	}
 }
 @media (prefers-reduced-transparency: reduce) {

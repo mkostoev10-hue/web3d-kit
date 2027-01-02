@@ -73,6 +73,7 @@
             <li>Under <strong>Lighting</strong>, start with <strong>Default</strong>. Try <strong>Soft fill</strong> for gentler contrast or <strong>Rim</strong> to bring out the edges. Use <strong>Intensity</strong> to adjust brightness.</li>
             <li>Choose a color and adjust <strong>Roughness</strong> and <strong>Metalness</strong>. Turn off <strong>Tint</strong> to restore the original materials.</li>
           </ol>
+          <p>To let visitors try different finishes, open <a href="../studio/?scene=lacquer">Flux Coupé</a> and select <strong>Material → Finish options</strong>. Choose a swatch, change the paint and rims, enter a unique name and press <strong>Add finish</strong>. The exported site can offer up to five named finishes. Individual part edits stay in place.</p>
           <details>
             <summary>Why did my whole model change color?</summary>
             <p>In Blender, prefix the names of editable meshes or nodes with <code>Paint</code>, as in <code>PaintCase</code>, or name an editable material <code>Finish</code>. Names are case-sensitive. Without these markers, Studio applies the tint to every surface.</p>
@@ -123,7 +124,7 @@
         <section id="imports">
           <h2>Fix a failed import</h2>
           <p>For a saved project, select the complete <code>.web3d</code> file (up to 33 MiB) with <strong>Open project</strong>. The embedded model must meet the GLB limits below. The model and custom image pixels must fit in 32 MiB together.</p>
-          <p>Additional textures can be up to 2048 × 2048. Panoramas need a width twice the height, up to 2048 × 1024. Keep each source image within 12 MiB. Budget up to 16 MiB of decoded pixels for eight textures and one panorama combined.</p>
+          <p>Additional textures can be up to 2048 × 2048. Panoramas need a width twice the height, between 64 × 32 and 2048 × 1024. Keep each source image within 12 MiB. Budget up to 16 MiB of decoded pixels for eight textures and one panorama combined.</p>
           <p>Export a self-contained GLB 2.0 with one binary chunk. Embed the geometry and PNG or JPEG images. Remove external references and data URLs. Turn off Draco, Meshopt and GPU instancing.</p>
           <details>
             <summary>Check the import limits</summary>

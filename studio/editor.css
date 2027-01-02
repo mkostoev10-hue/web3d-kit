@@ -647,6 +647,7 @@ fieldset section {
 #rim-controls[hidden] {
 	display: none;
 }
+#finish-panel summary,
 #light-direction summary,
 #reset-lighting {
 	font-weight: 550;
@@ -911,6 +912,59 @@ input[type="checkbox"]:checked::after {
 }
 .reduced {
 	display: none;
+}
+#finish-panel {
+	font-size: 14px;
+}
+#finish-panel p {
+	font-size: 13px;
+	color: var(--muted);
+	margin-bottom: 6px;
+}
+#finish-panel .line {
+	gap: 6px;
+}
+#finish-list [aria-pressed] {
+	flex: 1;
+	justify-content: start;
+	padding: 7px 10px;
+	border-radius: 14px;
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+#finish-list [aria-pressed]::before {
+	content: "";
+	flex: none;
+	width: 21px;
+	height: 21px;
+	border-radius: 50%;
+	background: var(--swatch, linear-gradient(135deg, #ddd 49%, #555 51%));
+	box-shadow:
+		inset 0 0 0 1px #0003,
+		inset 1px 2px 3px #fff5;
+}
+#finish-list [aria-pressed="true"] {
+	background: #ffffffa8;
+	box-shadow: inset 0 0 0 1.5px var(--blue);
+}
+#finish-list button:last-child {
+	width: 40px;
+	font-size: 22px;
+	color: var(--muted);
+}
+#finish-name {
+	flex: 1;
+	padding: 10px;
+	border-radius: 10px;
+	background: #ffffffa8;
+	border: 1px solid var(--line);
+	font-size: 16px;
+}
+#finish-add {
+	padding-inline: 10px;
+	color: #0959bd;
+	font-size: 13px;
+	background: #dfecff;
 }
 @media (min-width: 816px) {
 	body[data-mobile] .viewport {

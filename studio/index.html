@@ -219,6 +219,15 @@
             <label class="picker" for="rimColor">Wheel rims <input id="rimColor" type="color" value="#999999"></label>
             <button id="rim-reset" type="button">Original rims</button>
           </div>
+          <details id="finish-panel">
+            <summary>Finish options <span class="panel-count" id="finish-count"></span></summary>
+            <p>Give visitors a choice of finishes. Individual part edits stay in place.</p>
+            <div id="finish-list"></div>
+            <div class="line">
+              <input id="finish-name" type="text" maxlength="32" autocomplete="off" dir="auto" aria-label="Finish name" placeholder="Finish name">
+              <button id="finish-add" type="button" title="Save the current global material and wheel colors">Add finish</button>
+            </div>
+          </details>
         </section>
         <section>
           <div class="line">

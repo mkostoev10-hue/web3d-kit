@@ -186,6 +186,80 @@ test("bundled scenes open from the keyboard and allow adding samples without rep
 	expect(errors).toEqual([]);
 });
 
+test("finish choices survive undo, project transfer and keyboard selection on the exported site", async ({
+	page,
+}) => {
+	test.setTimeout(60000);
+	const errors = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("console", (msg) => {
+		if (msg.type() === "error") errors.push(msg.text());
+	});
+	await loadCube(page);
+	await page.locator("#finish-panel summary").click();
+	const name = page.locator("#finish-name");
+	await page.locator("#color").fill("#c24610");
+	await name.fill("Copper");
+	await name.press("Enter");
+	await expect(page.locator("#finish-count")).toHaveText("1/5");
+	await name.fill("Duplicate");
+	await page.locator("#finish-add").click();
+	await expect(page.locator("#status[data-error]")).toContainText("already");
+	await page.locator("#color").fill("#1046b2");
+	const label = "Ocean <b>blue</b>";
+	await name.fill(label);
+	await page.locator("#finish-add").click();
+	await expect(page.locator("#finish-list b")).toHaveCount(0);
+	await expect(page.locator("#finish-count")).toHaveText("2/5");
+	await page.getByRole("button", { name: "Remove Copper" }).click();
+	await expect(page.locator("#finish-count")).toHaveText("1/5");
+	await page.locator("#undo").click();
+	await expect(page.locator("#finish-count")).toHaveText("2/5");
+	await page.locator("#finish-list [aria-pressed]").first().press("Enter");
+	await expect(page.locator("#color")).toHaveValue("#c24610");
+	await page.locator("#color").fill("#336633");
+	const payload = await download(page, "#save-project");
+	await page.reload();
+	await expect(page.locator("body[data-ready]")).toBeVisible({
+		timeout: 15000,
+	});
+	await page.locator("#project-file").setInputFiles({
+		name: "options.web3d",
+		mimeType: "application/octet-stream",
+		buffer: payload,
+	});
+	await expect(page.locator("body[data-ready]")).toHaveAttribute(
+		"data-source",
+		"project",
+	);
+	await expect(page.locator("#finish-count")).toHaveText("2/5");
+	const settings = await openSite(page);
+	expect(settings.finishes.map((item) => item.label)).toEqual([
+		"Copper",
+		label,
+	]);
+	const labelEl = page.locator("#finish-label");
+	await expect(labelEl).toHaveText("As exported");
+	const color = async () => (await cubes(page))[0].color;
+	await expect.poll(color).toBe("336633");
+	await page.getByRole("button", { name: label, exact: true }).press("Enter");
+	await expect(labelEl).toHaveText(label);
+	await expect(page.locator("#finishes b")).toHaveCount(0);
+	await expect.poll(color).toBe("1046b2");
+	await page.getByRole("button", { name: "Copper", exact: true }).click();
+	await expect.poll(color).toBe("c24610");
+	await page.locator("canvas").press("Home");
+	await expect.poll(color).toBe("336633");
+	await expect(labelEl).toHaveText("As exported");
+	await page.setViewportSize({ width: 320, height: 540 });
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	expect(errors).toEqual([]);
+});
+
 test("a new surface label follows a rigid part and disappears with it", async ({
 	page,
 }) => {

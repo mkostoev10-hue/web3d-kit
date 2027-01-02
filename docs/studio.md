@@ -18,8 +18,16 @@ Open **Scenes** in the local preview. Examples open in separate tabs. The menus 
 
 1. Choose [Listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo). In **Objects → Whole model**, select **Left speaker** and change its Y rotation. Only that speaker should turn. Select **Individual part** to adjust a single mesh. Click the mesh in the preview or use the list to pick a small part.
 2. To use your own files, **Import GLB** replaces the scene and **Objects → Add GLB** adds to it. You can also choose a built-in model and press **Add sample**. Studio packs the models into one GLB. Unsupported extensions such as embedded lights and material variants can prevent merging. Use **Undo** to remove the last addition.
-3. Try [Midnight blue](http://127.0.0.1:4173/web3d-starter/studio/?scene=lacquer). Set the wheel color separately from the paint. Use **Light direction & exposure** to move the highlight across the hood. For reflections, choose a 2∶1 panorama in Radiance HDR, PNG or JPEG, up to 2048 × 1024.
+3. Try [Flux Coupé](http://127.0.0.1:4173/web3d-starter/studio/?scene=lacquer). Set the wheel color separately from the paint. Use **Light direction & exposure** to move the highlight across the hood. For reflections, choose a 2∶1 panorama in Radiance HDR, PNG or JPEG, between 64 × 32 and 2048 × 1024.
 4. For a mesh with UV coordinates, select **Choose image** in **Objects**. Use PNG or JPEG up to 2048 × 2048. Each imported image must fit in 12 MiB. The scene can hold up to eight custom color textures and one panorama. Allow 16 MiB in total for decoded pixels, with a combined 32 MiB limit for the GLB and those pixels.
+
+### Let visitors choose a finish
+
+1. In **Flux Coupé**, expand **Material → Finish options**. Try **Cobalt** and **Forest**. Watch how the paint and wheel colors change together.
+2. Set a new color, roughness, metalness or clearcoat. Enter a unique name up to 32 characters and choose **Add finish**. Save up to five options. Use the × beside an option to remove it.
+3. Select the look you want on first load, then choose **Download site**. In the exported player, visitors can change finishes without moving the camera. If the current material differs from all options, the player adds **As exported**. **Reset view** restores the starting camera and finish.
+
+An option captures the global material including the tint switch and wheel override. Object positions, lighting, textures and individual part edits stay in place. To make one surface respond to global paint, give it a `Paint` prefix or a `Finish` material in Blender and remove any part-level color override.
 
 ### Make a camera tour
 
@@ -53,7 +61,7 @@ Open [the exported site](http://127.0.0.1:8000/). Check the title, finish and fr
 
 For hosting, keep the extracted folder structure intact. Serve `.mjs` files as JavaScript. Keep the license notices and set the canonical URL in `index.html` once the public address is known.
 
-**Privacy.** Studio reads files locally. The ZIP and project contain model data that can include private metadata and hidden geometry. Imported textures and panoramas are stored as pixels, without the source filenames or EXIF tags. Check [asset rights and credits](guide.md#asset-checklist), model metadata, visible content, titles, shot names and captions. Clear local drafts on a shared device.
+**Privacy.** Studio reads files locally. The ZIP and project contain model data that can include private metadata and hidden geometry. Imported textures and panoramas are stored as pixels, without the source filenames or EXIF tags. Check [asset rights and credits](guide.md#asset-checklist), model metadata, visible content, titles, shot names, finish names and captions. Clear local drafts on a shared device.
 
 ## Label product details
 

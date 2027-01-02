@@ -1,3 +1,4 @@
+import { validateFinishes } from "./finishes.mjs";
 import { validateHotspots } from "./hotspots.mjs";
 import { LIGHT_DEFAULTS, validateLighting } from "./lighting.mjs";
 import { describeMaps, mapBytes, packMaps, unpackMaps } from "./maps.mjs";
@@ -47,7 +48,7 @@ function check(ok) {
 function metadata(buffer, data, version) {
 	check(data && typeof data === "object" && !Array.isArray(data));
 	const keys = ["title", "settings", "hotspots"];
-	if (version === 2) keys.push("parts", "tour", "layout");
+	if (version === 2) keys.push("parts", "tour", "layout", "finishes");
 	check(Object.keys(data).every((key) => keys.includes(key)));
 	const { title, settings, hotspots } = data;
 	check(typeof title === "string" && title.length <= 80 && title.trim());
@@ -78,6 +79,8 @@ function metadata(buffer, data, version) {
 	if (Object.hasOwn(data, "layout"))
 		result.layout = validateLayout(data.layout);
 	if (Object.hasOwn(data, "tour")) result.tour = validateTour(data.tour);
+	if (Object.hasOwn(data, "finishes"))
+		result.finishes = validateFinishes(data.finishes);
 	return result;
 }
 
@@ -90,6 +93,7 @@ export function encodeProject({ buffer, maps, ...data }) {
 		(Array.isArray(data.hotspots) &&
 			data.hotspots.some((pin) => pin?.anchor !== undefined)) ||
 		"parts" in data ||
+		"finishes" in data ||
 		"tour" in data ||
 		"layout" in data ||
 		Object.keys(LIGHT_DEFAULTS).some((key) =>

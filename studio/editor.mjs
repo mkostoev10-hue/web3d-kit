@@ -1,5 +1,6 @@
 import { mountDraft } from "./draft.mjs";
 import { examples } from "./examples.mjs";
+import { mountFinishes } from "./finishes-ui.mjs";
 import { createHotspots, MAX_HOTSPOTS, validateHotspots } from "./hotspots.mjs";
 import { LIGHT_DEFAULTS, LIGHT_LIMITS } from "./lighting.mjs";
 import { mapBytes } from "./maps.mjs";
@@ -175,6 +176,7 @@ function sync(values) {
 		panel.style.setProperty("--ink", luminance > 0.179 ? "#000" : "#fff");
 	}
 	if ("tint" in values || "lightPreset" in values) {
+		finishUI.sync(values);
 		byId("rim-controls").hidden = !viewer?.rim();
 		byId("rim-reset").disabled = !values.rimColor;
 		byId("rimColor").value = values.rimColor ?? viewer?.rim() ?? "#999999";
@@ -228,6 +230,7 @@ let hotspots = [];
 let parts = [],
 	maps = [],
 	layout = [],
+	finishes = [],
 	tour = [],
 	initialEdits = {},
 	previewing = false;
@@ -341,6 +344,18 @@ byId("edit-parts").onclick = () => {
 		partsUI.select(viewer.parts().findIndex((part) => part.model === id));
 	switchScope(false);
 };
+const finishUI = mountFinishes({
+	get: () => viewer.get(),
+	apply,
+	onChange(next) {
+		tourUI.stop();
+		finishes = next;
+		finishUI.update(next);
+		remember();
+		notify("");
+	},
+	report: (message) => notify(message, true),
+});
 const tourUI = mountTour(byId("tour-controls"), {
 	getView: () => viewer.view(),
 	onChange(next, group) {
@@ -374,6 +389,8 @@ function refreshTour() {
 
 function restoreEdits(data) {
 	parts = data.parts ?? [];
+	finishes = data.finishes ?? [];
+	finishUI.update(finishes);
 	layout = data.layout ?? [];
 	modelUI.update(viewer.models(), layout);
 	tour = data.tour ?? [];
@@ -384,6 +401,7 @@ function edits() {
 	return {
 		...(parts.length && { parts }),
 		...(layout.length && { layout }),
+		...(finishes.length && { finishes }),
 		...(tour.length && { tour }),
 	};
 }
@@ -676,7 +694,7 @@ byId("delete-hotspot").onclick = () => {
 byId("controls").oninput = ({ target }) => {
 	if (
 		target.closest(
-			"#hotspot-editor, #parts-panel, #tour-panel, #draft-panel, #environment-panel",
+			"#hotspot-editor, #parts-panel, #tour-panel, #finish-panel, #draft-panel, #environment-panel",
 		)
 	)
 		return;

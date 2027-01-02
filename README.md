@@ -10,7 +10,7 @@
 
 **Studio 2.0 preview · local build.** The links above open the published 1.7 release. In a checkout of this preview, run `npm ci` and `npm run dev` with Node.js 22 or newer. Open the [listening room](http://127.0.0.1:4173/web3d-starter/studio/?scene=stereo), select **Objects → Whole model** and rotate one speaker. Choose **Camera tour → Play tour** to see the result from four angles.
 
-**More examples.** In **Scenes**, open **Forma Collection** to position a watch beside a phone or **Midnight blue** to change paint and wheel finishes. [Learn to build a scene](docs/studio.md#build-a-scene), [save a draft](docs/studio.md#save-and-reopen-a-project) and export the result.
+**More examples.** In **Scenes**, open **Forma Collection** to position a watch beside a phone or **Flux Coupé** to change paint and wheel finishes. [Learn to build a scene](docs/studio.md#build-a-scene), [save a draft](docs/studio.md#save-and-reopen-a-project) and export the result.
 
 **Hotspots.** Select **Woofer** on the [Cove speaker](https://mkostoev10-hue.github.io/web3d-kit/studio/?model=speaker) and edit its description.
 

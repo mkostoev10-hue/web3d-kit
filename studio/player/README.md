@@ -19,6 +19,7 @@ Open [the local player](http://127.0.0.1:8000/). For 3D interaction, use a WebGL
 - Drag or focus the model and use the arrow keys to orbit. Use plus and minus to zoom.
 - Move the Rotation slider to set a horizontal angle. With scroll animation enabled, scroll the player page to orbit or follow the saved tour.
 - When the camera menu is present, choose a shot to jump to that view. **Play tour** moves through two or more views with the saved timing. With reduced motion, the menu is still available for manual navigation.
+- If your scene has finish options, choose a swatch to compare materials from the same angle. **As exported** shows the saved look when it differs from those options. **Reset view** restores the initial finish.
 - For animated models, choose a clip and speed, then press Play or Pause. Playback is independent of camera rotation.
 - Reset view or Home on the model restores the saved view and starts the saved clip at its first frame, paused or playing as exported.
 - Reduced motion disables automatic rotation, scroll animation and clip autoplay. Enabling it pauses playback. You can still press Play.

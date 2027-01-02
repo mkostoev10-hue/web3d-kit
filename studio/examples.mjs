@@ -1,5 +1,15 @@
 // The examples reuse the gallery's original GLBs. No duplicate model files or
 // remote assets are needed. Placements are in the first model's scene units.
+const paint = {
+	tint: true,
+	color: "#133b86",
+	rimColor: "#d5b98e",
+	clearcoat: 0.95,
+	clearcoatRoughness: 0.09,
+	metalness: 0.79,
+	roughness: 0.28,
+};
+
 export const examples = [
 	{
 		id: "forma",
@@ -85,7 +95,7 @@ export const examples = [
 	},
 	{
 		id: "lacquer",
-		title: "Midnight blue",
+		title: "Flux Coupé",
 		description:
 			"Adjust clearcoat, rim color and reflections on a metallic coupe.",
 		model: "car",
@@ -96,14 +106,33 @@ export const examples = [
 			zoom: 1.26,
 			lightAngle: 38,
 			lightHeight: 3.5,
-			tint: true,
-			color: "#133b86",
-			rimColor: "#d5b98e",
-			clearcoat: 0.95,
-			clearcoatRoughness: 0.09,
-			metalness: 0.79,
-			roughness: 0.28,
+			...paint,
 		},
+		finishes: [
+			{ ...paint, label: "Cobalt" },
+			{
+				...paint,
+				label: "Vermilion",
+				color: "#ce301a",
+				rimColor: "#363840",
+				metalness: 0.58,
+			},
+			{
+				...paint,
+				label: "Porcelain",
+				color: "#e6dfcf",
+				rimColor: "#58565b",
+				metalness: 0.3,
+				roughness: 0.4,
+			},
+			{
+				...paint,
+				label: "Forest",
+				color: "#174e46",
+				rimColor: "#c9a96d",
+				roughness: 0.21,
+			},
+		],
 		tour: [
 			{ label: "Three-quarter view", azimuth: 39, elevation: 16, zoom: 1.26 },
 			{ label: "Silhouette", azimuth: 90, elevation: 6, zoom: 1.07, ms: 1600 },

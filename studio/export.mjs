@@ -1,3 +1,4 @@
+import { validateFinishes } from "./finishes.mjs";
 import { validateHotspots } from "./hotspots.mjs";
 import { validateLighting } from "./lighting.mjs";
 import { describeMaps, packMaps } from "./maps.mjs";
@@ -14,6 +15,7 @@ export const PLAYER_FILES = Object.freeze({
 	"hotspots.mjs": "studio/hotspots.mjs",
 	"README.md": "studio/player/README.md",
 	"engine.mjs": "studio/engine.mjs",
+	"finishes.mjs": "studio/finishes.mjs",
 	"lighting.mjs": "studio/lighting.mjs",
 	"maps.mjs": "studio/maps.mjs",
 	"parts.mjs": "studio/parts.mjs",
@@ -34,7 +36,7 @@ function serializeSettings(
 	settings,
 	defaults,
 	hotspots,
-	{ parts, layout, tour },
+	{ parts, layout, tour, finishes },
 	descriptors,
 ) {
 	const clean = {};
@@ -71,6 +73,7 @@ function serializeSettings(
 	if (parts !== undefined) clean.parts = validateParts(parts);
 	if (layout !== undefined) clean.layout = validateLayout(layout);
 	if (tour !== undefined) clean.tour = validateTour(tour);
+	if (finishes !== undefined) clean.finishes = validateFinishes(finishes);
 	return JSON.stringify(clean, null, 2);
 }
 

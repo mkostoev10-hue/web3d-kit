@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+	captureFinish,
+	matchingFinish,
+	validateFinishes,
+} from "../studio/finishes.mjs";
+import {
 	decodeProject,
 	encodeProject,
 	MAX_PROJECT_BYTES,
@@ -234,6 +239,67 @@ test("extended lighting is bounded, and cannot slip into a legacy header", () =>
 		const bad = withMetadata(invalid);
 		new Uint8Array(bad)[7] = 2;
 		assert.throws(() => decodeProject(bad), /lighting/);
+	}
+});
+
+test("finish options preserve material and wheel colors but omit camera and playback", () => {
+	const first = captureFinish(settings, "Copper");
+	const original = captureFinish(
+		{ ...settings, tint: false, rimColor: "#8899AA" },
+		"Factory",
+	);
+	const finishes = [first, original];
+	assert.equal(first.rimColor, null);
+	assert.equal(Object.hasOwn(first, "azimuth"), false);
+	assert.equal(Object.hasOwn(first, "playing"), false);
+	assert.equal(
+		matchingFinish(finishes, { ...settings, color: "#ff622e", zoom: 2 }),
+		0,
+	);
+	assert.equal(
+		matchingFinish(finishes, { ...settings, rimColor: "#000000" }),
+		-1,
+	);
+	const enhanced = { ...data, finishes };
+	const bytes = encodeProject({ ...enhanced, buffer });
+	assert.equal(new Uint8Array(bytes)[7], 2);
+	assert.deepEqual(decodeProject(bytes), { buffer, ...enhanced });
+	assert.throws(() => decodeProject(withMetadata(enhanced)));
+});
+
+test("finish options reject duplicate names and materials, invalid fields and excess choices", () => {
+	const first = captureFinish(settings, "Copper");
+	for (const finishes of [
+		null,
+		{},
+		[null],
+		[true],
+		[{}],
+		[first, { ...first, label: "Different name" }],
+		[first, { ...first, label: " copper ", roughness: 0.1 }],
+		Array.from({ length: 6 }, (_, i) => ({
+			...first,
+			label: String(i),
+			roughness: i / 10,
+		})),
+		...[
+			{ label: "" },
+			{ label: "a".repeat(33) },
+			{ label: "a\nb" },
+			{ color: "red" },
+			{ rimColor: "url(external)" },
+			{ roughness: -1 },
+			{ clearcoat: "0" },
+			{ tint: 1 },
+			{ metalness: null },
+			{ clearcoatRoughness: 1.01 },
+			{ spin: true },
+		].map((patch) => [{ ...first, ...patch }]),
+	]) {
+		assert.throws(() => validateFinishes(finishes), /finish|material/i);
+		const malformed = withMetadata({ ...data, finishes });
+		new Uint8Array(malformed)[7] = 2;
+		assert.throws(() => decodeProject(malformed));
 	}
 });
 

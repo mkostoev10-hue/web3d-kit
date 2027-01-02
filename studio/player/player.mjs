@@ -41,6 +41,7 @@ async function local(path) {
 
 function unavailable() {
 	dispose?.();
+	document.querySelector("#finishes").hidden = true;
 	delete document.body.dataset.ready;
 	delete document.body.dataset.scroll;
 	controls.disabled = true;
@@ -193,12 +194,29 @@ async function start() {
 	for (const [index, name] of clips.entries())
 		clip.add(new Option(name, String(index)));
 	panel.hidden = !clips.length;
-	const initial = { ...viewer.get(), ...settings };
+	const initial = { ...viewer.get(), rimColor: null, ...settings };
+	let resetFinish;
 	function restore() {
 		change(motion.matches ? { ...initial, playing: false } : initial);
+		resetFinish?.();
 	}
 	restore();
 	const saved = viewer.get();
+	if (settings.finishes !== undefined) {
+		const { validateFinishes, captureFinish, matchingFinish } = await import(
+			"./finishes.mjs"
+		);
+		const choices = validateFinishes(settings.finishes);
+		if (choices.length) {
+			let start = matchingFinish(choices, saved);
+			if (start === -1) {
+				start = 0;
+				choices.unshift(captureFinish(saved, "As exported"));
+			}
+			resetFinish = finishPicker(choices, start, (patch) => viewer.set(patch));
+			resetFinish();
+		}
+	}
 	if (clips.length && !speed.value)
 		speed.add(new Option(`${saved.speed}×`, String(saved.speed), true, true));
 	clip.onchange = () => change({ clip: Number(clip.value) });
@@ -227,9 +245,34 @@ async function start() {
 		if (!event.persisted) dispose();
 	});
 	canvas.inert = false;
-	hint.hidden = false;
+	hint.hidden = Boolean(resetFinish);
 	controls.disabled = false;
 	document.body.dataset.ready = "";
+}
+
+function finishPicker(choices, start, apply) {
+	const panel = document.querySelector("#finishes");
+	const list = document.querySelector("#finish-options");
+	const label = document.querySelector("#finish-label");
+	function show(index) {
+		label.textContent = choices[index].label;
+		for (const [i, button] of Array.from(list.children).entries())
+			button.setAttribute("aria-pressed", String(i === index));
+	}
+	for (const [index, item] of choices.entries()) {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.title = item.label;
+		button.setAttribute("aria-label", item.label);
+		if (item.tint) button.style.setProperty("--swatch", item.color);
+		button.onclick = () => {
+			apply(item);
+			show(index);
+		};
+		list.append(button);
+	}
+	panel.hidden = false;
+	return () => show(start);
 }
 
 retry.onclick = () => location.reload();

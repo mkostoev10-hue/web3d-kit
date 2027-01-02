@@ -30,6 +30,8 @@ export const sources = [
 	"studio/editor.mjs",
 	"studio/draft.mjs",
 	"studio/engine.mjs",
+	"studio/finishes.mjs",
+	"studio/finishes-ui.mjs",
 	"studio/lighting.mjs",
 	"studio/maps.mjs",
 	"studio/read-image.mjs",
